@@ -1,6 +1,5 @@
 package com.xrosstools.idea.gef.actions;
 
-import com.google.gson.JsonObject;
 import com.xrosstools.idea.gef.commands.Command;
 
 import javax.swing.*;
@@ -67,6 +66,14 @@ public abstract class Action implements ActionListener {
         return true;
     }
 
+    public PlatformFacade getPlatformFacade() {
+        return platformFacade;
+    }
+
+    public void setPlatformFacade(PlatformFacade platformFacade) {
+        this.platformFacade = platformFacade;
+    }
+
     @Override
     public void actionPerformed(ActionEvent e) {
         Command c = createCommand();
@@ -77,28 +84,4 @@ public abstract class Action implements ActionListener {
     }
 
     public Command createCommand() {return null;}
-
-    /**
-     * For LSP
-     */
-    public JsonObject getParams() {
-        return null;
-    }
-
-    /**
-     * For LSP
-     */
-    public JsonObject actionPerformed(JsonObject params) {
-        // Invoke
-        actionPerformed((ActionEvent) null);
-        return null;
-    }
-
-    public PlatformFacade getPlatformFacade() {
-        return platformFacade;
-    }
-
-    public void setPlatformFacade(PlatformFacade platformFacade) {
-        this.platformFacade = platformFacade;
-    }
 }

@@ -28,7 +28,19 @@ public class ChangeMethodAction extends Action {
 
     public Command createCommand() {
         String impl = (String)source.getPropertyValue(propertyName);
-        impl = ImplementationUtil.replaceMethodName(impl, methodName);
+        impl = ImplementationMenuBuilder.replaceMethodName(impl, methodName);
         return new PropertyChangeCommand(source, propertyName, impl);
+    }
+
+    public String getClassName() {
+        return ImplementationMenuBuilder.getClassName((String) source.getPropertyValue(propertyName));
+    }
+
+    public String getSelectedMethodName() {
+        return ImplementationMenuBuilder.getMethodName((String) source.getPropertyValue(propertyName));
+    }
+
+    public void setMethodName(String methodName) {
+        this.methodName = methodName;
     }
 }

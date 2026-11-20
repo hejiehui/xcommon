@@ -9,7 +9,7 @@ import java.awt.event.ActionEvent;
 public class ChangeImplementationAction extends Action implements ImplementationMessages {
     private IPropertySource source;
     private String propertyName;
-    private String inputValue;
+    private String className;
 
     public ChangeImplementationAction(String messageTemplate, IPropertySource source, String propertyName){
         setText(String.format(messageTemplate, propertyName));
@@ -17,17 +17,20 @@ public class ChangeImplementationAction extends Action implements Implementation
         this.propertyName = propertyName;
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        String curImpl = source.getPropertyValue(propertyName) == null ? "" : source.getPropertyValue(propertyName).toString();
-        inputValue = getPlatformFacade().assignImpl(curImpl);
-        super.actionPerformed(e);
+    public void actionPerformedXXX(ActionEvent e) {
+//        String curImpl = source.getPropertyValue(propertyName) == null ? "" : source.getPropertyValue(propertyName).toString();
+//        className = getPlatformFacade().assignImpl(curImpl);
+//        super.actionPerformed(e);
     }
 
     public Command createCommand() {
-        if(inputValue == null || inputValue.isEmpty())
+        if(className == null || className.isEmpty())
             return null;
 
-        return new PropertyChangeCommand(source, propertyName, inputValue);
+        return new PropertyChangeCommand(source, propertyName, className);
+    }
+
+    public void setClassName(String className) {
+        this.className = className;
     }
 }

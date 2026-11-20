@@ -35,7 +35,7 @@ public class PropertyMenuBuilder {
 
     public static void addPredefinedPropertiesMenu(List<Action> menu, PropertyEntrySource source, String propertiesCategory, String implementation) {
         ActionContainer subSetValue = new ActionContainer("Predefined properties");
-        subSetValue.add(new AddPredefinedProeprtyAction(source.keySet(propertiesCategory)));
+        subSetValue.add(new AddPredefinedPropertyAction(propertiesCategory, source, implementation));
         menu.add(subSetValue);
     }
 

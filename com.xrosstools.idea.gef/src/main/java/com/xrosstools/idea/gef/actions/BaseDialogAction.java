@@ -44,4 +44,20 @@ public abstract class BaseDialogAction extends Action {
     public Command createCommand() {
 		return inputValue == null ? null : createCommand(inputValue);
 	}
+
+	public String getDialogTitle() {
+		return dialogTitle;
+	}
+
+	public String getDialogMessage() {
+		return dialogMessage;
+	}
+
+	public String getInitialValue() {
+		return initialValue;
+	}
+
+	public void setInputValue(String inputValue) {
+		this.inputValue = inputValue;
+	}
 }

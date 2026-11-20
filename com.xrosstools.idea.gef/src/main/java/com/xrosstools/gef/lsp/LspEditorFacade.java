@@ -93,6 +93,8 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     private Map<Icon, String> iconMap;
     private Map<String, String> iconDataCache = new HashMap<>();
 
+    private ActionConverter actionConverter;
+
     // 暂存数据
     private Figure rootFigure;
     private Object selectedModel;
@@ -110,8 +112,11 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         this.uri = uri;
         this.provider = provider;
         iconMap = initIconMap();
+
         editorInteraction = new EditorInteraction<T>(this, provider, iconMap);
         editorInteraction.setModel(provider.convert(content));
+
+        actionConverter = new ActionConverter(editorInteraction, iconMap);
     }
 
     public JsonObject contentChanged(String content) {
@@ -226,6 +231,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
                 case SELECT_TOOL:
                     return selectTool(parameters.get(ID).getAsString());
                 case SELECT_CONTEXT_MENU:
+                    log(command);
                     return selectContextMenu(parameters.get(ID).getAsString(), parameters);
                 case GET_TREE_NODE_CONTEXT_MENU:
                     return getTreeNodeContextMenu(parameters.get(ID).getAsString());
@@ -318,8 +324,9 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     }
 
     private JsonObject selectContextMenu(String id, JsonObject parameters) {
-        JsonObject params = parameters.get(PARAMS) == null ? null : parameters.get(PARAMS).getAsJsonObject();
-        menuItems.get(id).actionPerformed(params);
+        JsonObject params = parameters.get(PARAMS) == null ? new JsonObject() : parameters.get(PARAMS).getAsJsonObject();
+        log(id + params);
+        actionConverter.actionPerformed(menuItems.get(id), params);
         return getLastResponse();
     }
 
@@ -410,7 +417,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
 
         // Context Menu
         if (popupMenu != null) {
-            response.add("popupMenu", convertContextMenu(popupMenu));
+            response.add("popupMenu", actionConverter.convertContextMenu(menuItems, popupMenu));
         }
 
         // Model content
@@ -508,40 +515,6 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     public synchronized void showContextMenu(int x, int y, List<Action> actions) {
         this.popupMenu = actions;
         menuItems.clear();
-    }
-
-    private JsonArray convertContextMenu(List<Action> actions) {
-        JsonArray menu = new JsonArray();
-        log("actions: " + actions.size());
-        int i = 0;
-        for (Action action : actions) {
-            menu.add(convertContextMenu(String.valueOf(i++), action));
-        }
-        return menu;
-    }
-
-    private JsonObject convertContextMenu(String id, Action action) {
-        JsonObject menuItem = new JsonObject();
-
-        menuItem.addProperty(ID, id);
-        menuItem.addProperty(TYPE, action.getClass().getSimpleName());
-        menuItem.addProperty(LABEL, action.getText());
-        menuItem.addProperty(TOOLTIP, action.getTooltip());
-        menuItem.addProperty(ICON_ID, iconMap.get(action.getIcon()));
-        menuItem.addProperty(IS_SEPARATOR, action == Action.SEPARATOR);
-        menuItem.add(PARAMS, action.getParams());
-
-        if (action instanceof ActionContainer) {
-            JsonArray subMenu = new JsonArray();
-            int i = 0;
-            for (Action item : ((ActionContainer) action).getSubItems()) {
-                subMenu.add(convertContextMenu(id + "-" + i++, item));
-            }
-            menuItem.add("submenu", subMenu);
-        } else {
-            menuItems.put(id, action);
-        }
-        return menuItem;
     }
 
     /**
@@ -704,7 +677,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         return item;
     }
 
-    private void log(String message) {
+    public static void log(String message) {
         if (message != null && !message.startsWith("setToolTipText"))
             System.err.println(message);
     }

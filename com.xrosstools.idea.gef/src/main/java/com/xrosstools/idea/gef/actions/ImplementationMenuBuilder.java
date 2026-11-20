@@ -47,7 +47,6 @@ public class ImplementationMenuBuilder implements ImplementationMessages {
 
         ActionContainer methodMenu = new ActionContainer();
         methodMenu.setText(REFERENCE_METHOD_MSG + methodName);
-        methodMenu.add(new ChangeMethodAction(source, propertyName, DEFAULT_METHOD, false));
         methodMenu.add(new ChangeMethodAction(source, propertyName));
 
         menu.add(methodMenu);
