@@ -3,6 +3,7 @@ package com.xrosstools.idea.gef.actions.tools;
 import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.gef.GefIcons;
 import com.xrosstools.gef.EditorInteraction;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.parts.AbstractTreeEditPart;
 import com.xrosstools.idea.gef.util.IPropertyDescriptor;
 import com.xrosstools.idea.gef.util.IPropertySource;
@@ -26,17 +27,17 @@ public class SearchModelAction extends Action {
     }
 
     @Override
-    public void actionPerformed(ActionEvent anActionEvent) {
-        String keyword = getPlatformFacade().showInputDialog(NAME, MESSAGE, GefIcons.SEARCH, "");
+    public void perform(JavaFacade platformFacade) {
+        String keyword = platformFacade.showInputDialog(NAME, MESSAGE, GefIcons.SEARCH, "");
 
         if (keyword == null) return;
 
         List<Entry> found = new ArrayList<>();
         search(keyword, found, "", editorInteraction.getTreeRoot());
         if(found.isEmpty())
-            getPlatformFacade().showErrorDialog("Error", "No model found");
+            platformFacade.showErrorDialog("Error", "No model found");
         else
-            getPlatformFacade().showFoundDialog(found);
+            platformFacade.showFoundDialog(found);
     }
 
     private void search(String text, List<Entry> found, String parent, AbstractTreeEditPart part) {

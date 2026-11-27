@@ -2,8 +2,7 @@ package com.xrosstools.idea.gef.actions.tools;
 
 import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.gef.GefIcons;
-
-import java.awt.event.ActionEvent;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 
 public class ExportPngAction extends Action {
     public static final String ID = "export_png";
@@ -16,7 +15,7 @@ public class ExportPngAction extends Action {
     }
 
     @Override
-    public void actionPerformed(ActionEvent anActionEvent) {
-        getPlatformFacade().saveAsPNG();
+    public void perform(JavaFacade platformFacade) {
+        platformFacade.saveAsPNG();
     }
 }

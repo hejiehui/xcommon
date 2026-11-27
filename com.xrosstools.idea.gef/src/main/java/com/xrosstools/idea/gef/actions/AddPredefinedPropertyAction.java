@@ -1,6 +1,5 @@
 package com.xrosstools.idea.gef.actions;
 
-import com.xrosstools.gef.lsp.LspEditorFacade;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.CreatePropertyCommand;
 import com.xrosstools.idea.gef.util.DataTypeEnum;
@@ -35,7 +34,6 @@ public class AddPredefinedPropertyAction extends Action {
 
         CreatePropertyCommand command = new CreatePropertyCommand(propertiesCategory, properties, DataTypeEnum.findByDisplayName(propertyType));
         command.setInputText(propertyName);
-        LspEditorFacade.log("command: " + propertyName);
         return command;
     }
 

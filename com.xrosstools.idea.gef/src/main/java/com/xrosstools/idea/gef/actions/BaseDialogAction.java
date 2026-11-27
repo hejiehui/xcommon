@@ -35,9 +35,9 @@ public abstract class BaseDialogAction extends Action {
 	abstract protected Command createCommand(String value);
 
 	@Override
-	public void actionPerformed(ActionEvent e) {
-		inputValue = getPlatformFacade().showInputDialog(dialogTitle, dialogMessage, icon, initialValue);
-		super.actionPerformed(e);
+	public void perform(JavaFacade platformFacade) {
+		inputValue = platformFacade.showInputDialog(dialogTitle, dialogMessage, icon, initialValue);
+		super.actionPerformed();
 	}
 
 	@Override

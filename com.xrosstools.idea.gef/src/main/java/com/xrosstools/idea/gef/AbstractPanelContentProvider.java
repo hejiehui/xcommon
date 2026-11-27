@@ -84,7 +84,7 @@ public abstract class AbstractPanelContentProvider<T extends IPropertySource> im
         for(Component c: toolbar.getComponents()){
             if(c instanceof JButton) {
                 JButton b = (JButton)c;
-                actionGroup.add(createToolbarAction(b.getActionListeners()[0], b.getIcon(), b.getToolTipText()));
+                actionGroup.add(createToolbarAction((Action) b.getActionListeners()[0], b.getIcon(), b.getToolTipText()));
             }
 
             if(c instanceof JToolBar.Separator) {
@@ -101,8 +101,9 @@ public abstract class AbstractPanelContentProvider<T extends IPropertySource> im
     @Deprecated
     public void buildToolbar(JToolBar toolbar) {}
 
-    public AnAction createToolbarAction(ActionListener action, Icon icon, String tooltip) {
-        return new AnActionAdapter(tooltip, tooltip, icon, attachExecutor(action));
+    public AnAction createToolbarAction(Action action, Icon icon, String tooltip) {
+        attachExecutor(action);
+        return new AnActionAdapter(tooltip, tooltip, icon, action);
     }
 
     @Deprecated
@@ -116,17 +117,17 @@ public abstract class AbstractPanelContentProvider<T extends IPropertySource> im
         return btn;
     }
 
-    public JButton createPaletteButton(ActionListener action, Icon icon, String tooltip) {
+    public JButton createPaletteButton(Action action, Icon icon, String tooltip) {
         JButton btn = new JButton(tooltip, icon);
         btn.setContentAreaFilled(false);
         btn.addActionListener(attachExecutor(action));
         return btn;
     }
 
-    public ActionListener attachExecutor(ActionListener action) {
+    public ActionListener attachExecutor(Action action) {
         if(action instanceof Action)
             ((Action)action).setExecutor(editorPanel.getEditorInteraction());
-        return action;
+        return e -> action.actionPerformed();
     }
 
     private HashMap<String, Icon> iconMap = new HashMap<>();

@@ -33,7 +33,7 @@ public abstract class AbstractDiagramEditorProvider<T extends IPropertySource> i
      * New subclass should override this method to provide ContentProvider.
      * For old version, it will provide ContentProvider wrapper for PanelContentProvider to make it backward compatible
      */
-    public ContentProvider<T> createContentProvider() {
+    public ContentProvider<T> createContentProvider(VirtualFile virtualFile) {
         return null;
     }
 
@@ -56,7 +56,7 @@ public abstract class AbstractDiagramEditorProvider<T extends IPropertySource> i
 
         PanelContentProvider<T> panelContentProvider = null;
 
-        ContentProvider<T> contentProvider = createContentProvider();
+        ContentProvider<T> contentProvider = createContentProvider(virtualFile);
         if(contentProvider != null) {
             panelContentProvider = new PanelContentProviderAdapter<T>(project, virtualFile, contentProvider);
         } else

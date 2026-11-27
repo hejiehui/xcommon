@@ -19,7 +19,7 @@ public class UndoAction extends Action {
     }
 
     @Override
-    public void actionPerformed(ActionEvent anActionEvent) {
+    public void actionPerformed() {
         editorInteraction.undo();
     }
 

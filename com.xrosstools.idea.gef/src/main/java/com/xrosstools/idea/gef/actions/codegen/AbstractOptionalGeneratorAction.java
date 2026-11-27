@@ -2,6 +2,7 @@ package com.xrosstools.idea.gef.actions.codegen;
 
 import com.xrosstools.idea.gef.actions.AbstractCodeGenerator;
 import com.xrosstools.idea.gef.actions.CodeGenHelper;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.util.IPropertySource;
 
@@ -63,8 +64,8 @@ public abstract class AbstractOptionalGeneratorAction extends AbstractCodeGenera
     }
 
     @Override
-    public boolean additionalOptions() {
-        selectedOptions = CodeGenOptionsDialog.showDialog(getText(), getOptionMessage(source, classType), getOptions(source, classType));
+    public boolean additionalOptions(JavaFacade platformFacade) {
+        selectedOptions = platformFacade.showOptionsDialog(getText(), getOptionMessage(source, classType), getOptions(source, classType));
         return true;
     }
 
@@ -113,5 +114,17 @@ public abstract class AbstractOptionalGeneratorAction extends AbstractCodeGenera
 
     protected void addToSet(Set<String> sList, String[] sArray) {
         sList.addAll(Arrays.asList(sArray));
+    }
+
+    public IPropertySource getSource() {
+        return source;
+    }
+
+    public String getClassType() {
+        return classType;
+    }
+
+    public void setSelectedOptions(List<String> selectedOptions) {
+        this.selectedOptions = selectedOptions;
     }
 }

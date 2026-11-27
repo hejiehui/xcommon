@@ -1,6 +1,5 @@
 package com.xrosstools.idea.gef.actions.codegen;
 
-import com.intellij.openapi.project.Project;
 import com.xrosstools.idea.gef.actions.AbstractCodeGenerator;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.PropertyChangeCommand;

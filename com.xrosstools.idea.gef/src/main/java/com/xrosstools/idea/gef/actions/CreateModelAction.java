@@ -2,8 +2,6 @@ package com.xrosstools.idea.gef.actions;
 
 import com.xrosstools.gef.EditorInteraction;
 
-import java.awt.event.ActionEvent;
-
 public class CreateModelAction extends Action{
     private Class modelClass;
     private EditorInteraction editorInteraction;
@@ -13,7 +11,8 @@ public class CreateModelAction extends Action{
         this.modelClass = modelClass;
     }
 
-    public void actionPerformed(ActionEvent e) {
+    @Override
+    public void actionPerformed() {
         try {
             Object node = modelClass.newInstance();
             editorInteraction.createModel(node);

@@ -1,10 +1,8 @@
 package com.xrosstools.idea.gef.actions.tools;
 
+import com.xrosstools.gef.EditorInteraction;
 import com.xrosstools.gef.GefIcons;
 import com.xrosstools.idea.gef.actions.Action;
-import com.xrosstools.gef.EditorInteraction;
-
-import java.awt.event.ActionEvent;
 
 public class RedoAction extends Action {
     public static final String ID = "redo";
@@ -19,7 +17,7 @@ public class RedoAction extends Action {
     }
 
     @Override
-    public void actionPerformed(ActionEvent anActionEvent) {
+    public void actionPerformed() {
         editorInteraction.redo();
     }
 

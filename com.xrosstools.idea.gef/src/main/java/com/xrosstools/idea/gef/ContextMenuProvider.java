@@ -95,7 +95,7 @@ public abstract class ContextMenuProvider {
 
     public static JMenuItem createItem(Action action) {
         JMenuItem item = new JMenuItem(action.getText());
-        item.addActionListener(action);
+        item.addActionListener(e -> action.actionPerformed());
         item.setSelected(action.isChecked());
         return item;
     }

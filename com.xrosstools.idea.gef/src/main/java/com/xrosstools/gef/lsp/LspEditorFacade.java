@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.xrosstools.gef.*;
+import com.xrosstools.gef.lsp.actions.ActionConverter;
 import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.idea.gef.actions.ActionContainer;
 import com.xrosstools.idea.gef.commands.PropertyChangeCommand;
@@ -19,7 +20,6 @@ import com.xrosstools.idea.gef.util.IPropertySource;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionListener;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -63,12 +63,12 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     public static final String KEY_RELEASED = "KEY_RELEASED";
     public static final String KEY_TYPED = "KEY_TYPED";
 
-
+    // JSON keys
     public static final String PALETTE = "palette";
     public static final String TOOLBAR = "toolbar";
 
     public static final String ID = "id";
-    public static final String TYPE = "type";
+    public static final String ACTION_TYPE = "actionType";
     public static final String PARAMS = "params";
 
     public static final String CATEGORY = "category";
@@ -80,14 +80,15 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     public static final String CHECKED = "checked";
     public static final String SUB_ITEMS = "subItems";
     public static final String IS_SEPARATOR = "isSeparator";
+    public static final String ENABLED = "enabled";
 
     private EditorInteraction<T> editorInteraction;
     private ContentProvider<T> provider;
 
     private final String uri;
 
-    private Map<String, ActionListener> paletteItems = new HashMap<>();
-    private Map<String, ActionListener> toolbarItems = new HashMap<>();
+    private Map<String, Action> paletteItems = new HashMap<>();
+    private Map<String, Action> toolbarItems = new HashMap<>();
     private Map<String, Action> menuItems = new HashMap<>();
 
     private Map<Icon, String> iconMap;
@@ -104,11 +105,12 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     private String tooltipText;
     private String modelToSave;
     private List<Action> popupMenu;
+    private JsonObject actionResult;
 
     private String curCommand;
     private String curEventType;
 
-    public LspEditorFacade(String uri, String content, ContentProvider<T> provider) throws Exception {
+    public LspEditorFacade(String uri, String content, ContentProvider<T> provider, ActionConverter actionConverter) throws Exception {
         this.uri = uri;
         this.provider = provider;
         iconMap = initIconMap();
@@ -116,7 +118,8 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         editorInteraction = new EditorInteraction<T>(this, provider, iconMap);
         editorInteraction.setModel(provider.convert(content));
 
-        actionConverter = new ActionConverter(editorInteraction, iconMap);
+        this.actionConverter = actionConverter;
+        actionConverter.initialize(editorInteraction, iconMap);
     }
 
     public JsonObject contentChanged(String content) {
@@ -314,12 +317,12 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     }
 
     private JsonObject selectPalette(String id) {
-        paletteItems.get(id).actionPerformed(null);
+        paletteItems.get(id).actionPerformed();
         return getLastResponse();
     }
 
     private JsonObject selectTool(String id) {
-        toolbarItems.get(id).actionPerformed(null);
+        toolbarItems.get(id).actionPerformed();
         return getLastResponse();
     }
 
@@ -327,6 +330,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         JsonObject params = parameters.get(PARAMS) == null ? new JsonObject() : parameters.get(PARAMS).getAsJsonObject();
         log(id + params);
         actionConverter.actionPerformed(menuItems.get(id), params);
+        actionResult = params;
         return getLastResponse();
     }
 
@@ -406,6 +410,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         // 选中的业务模型（用于属性面板）
         if (selectedModel instanceof IPropertySource) {
             response.add("selectedModel", GSON.toJsonTree(PropertyItem.convert((IPropertySource) selectedModel)).getAsJsonArray());
+            log("selectedModel: " + response.get("selectedModel").toString());
         }
 
         getFeedback(response);
@@ -423,6 +428,10 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         // Model content
         if (modelToSave != null) {
             response.addProperty("modelContent", modelToSave);
+        }
+
+        if (actionResult != null) {
+            response.add("actionResult", actionResult);
         }
 
         // 清空暂存（避免重复发送旧数据）
@@ -528,6 +537,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
 //        selectedModel  = null;
         modelToSave = null;
         popupMenu = null;
+        actionResult = null;
     }
 
     // 如果需要保存模型，可以提供一个外部注入的保存函数
@@ -586,7 +596,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         }
     }
 
-    private JsonObject convert(Map<String, ActionListener> actionMap, Action action) {
+    private JsonObject convert(Map<String, Action> actionMap, Action action) {
         JsonObject jsonObject = convert(action);
         actionMap.put(action.getText(), action);
         return jsonObject;

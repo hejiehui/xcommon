@@ -2,8 +2,6 @@ package com.xrosstools.idea.gef.actions;
 
 import com.xrosstools.gef.EditorInteraction;
 
-import java.awt.event.ActionEvent;
-
 public class CreateConnectionAction extends Action {
     private Class connectionClass;
     private EditorInteraction editorInteraction;
@@ -13,7 +11,8 @@ public class CreateConnectionAction extends Action {
         this.connectionClass = connectionClass;
     }
 
-    public void actionPerformed(ActionEvent e) {
+    @Override
+    public void actionPerformed() {
         try {
             Object conn = connectionClass.newInstance();
             editorInteraction.createConnection(conn);

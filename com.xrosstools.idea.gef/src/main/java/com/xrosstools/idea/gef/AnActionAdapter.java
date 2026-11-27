@@ -12,8 +12,8 @@ import javax.swing.*;
 import java.awt.event.ActionListener;
 
 public class AnActionAdapter extends AnAction {
-    private ActionListener listener;
-    public AnActionAdapter(@Nullable String text, @Nullable String description, @Nullable Icon icon, @Nullable ActionListener listener) {
+    private Action listener;
+    public AnActionAdapter(@Nullable String text, @Nullable String description, @Nullable Icon icon, @Nullable Action listener) {
         super(text, description, icon);
         this.listener = listener;
     }
@@ -27,7 +27,7 @@ public class AnActionAdapter extends AnAction {
     @Override
     public void actionPerformed(@NotNull AnActionEvent anActionEvent) {
         //TODO in the future, we need to construct action event from anActionEvent.
-        listener.actionPerformed(null);
+        listener.actionPerformed();
     }
 
     @Override
@@ -46,6 +46,6 @@ public class AnActionAdapter extends AnAction {
     }
 
     public ActionListener getListener() {
-        return listener;
+        return e-> listener.actionPerformed();
     }
 }

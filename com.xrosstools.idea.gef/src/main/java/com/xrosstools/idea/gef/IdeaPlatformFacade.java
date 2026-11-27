@@ -23,7 +23,8 @@ import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.search.PsiShortNamesCache;
 import com.intellij.util.OpenSourceUtil;
 import com.intellij.util.ui.UIUtil;
-import com.xrosstools.idea.gef.actions.PlatformFacade;
+import com.xrosstools.idea.gef.actions.JavaFacade;
+import com.xrosstools.idea.gef.actions.codegen.CodeGenOptionsDialog;
 import com.xrosstools.idea.gef.actions.tools.SearchModelAction;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,7 +39,7 @@ import java.util.List;
 
 import static com.xrosstools.idea.gef.actions.ImplementationMenuBuilder.*;
 
-public class IdeaPlatformFacade implements PlatformFacade {
+public class IdeaPlatformFacade implements JavaFacade {
     private Project project;
     private EditorPanel editorPanel;
 
@@ -72,6 +73,10 @@ public class IdeaPlatformFacade implements PlatformFacade {
 
     public void showFoundDialog(List<SearchModelAction.Entry> found) {
         new ListDialog(project, found, editorPanel.getEditorInteraction()).show();
+    }
+
+    public List<String> showOptionsDialog(String dialogTitle, String dialogMessage, String[] options) {
+        return CodeGenOptionsDialog.showDialog(dialogTitle, dialogMessage, options);
     }
 
     @Override

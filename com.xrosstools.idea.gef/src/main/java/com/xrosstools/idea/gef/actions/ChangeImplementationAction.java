@@ -4,8 +4,6 @@ import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.PropertyChangeCommand;
 import com.xrosstools.idea.gef.util.IPropertySource;
 
-import java.awt.event.ActionEvent;
-
 public class ChangeImplementationAction extends Action implements ImplementationMessages {
     private IPropertySource source;
     private String propertyName;
@@ -17,10 +15,10 @@ public class ChangeImplementationAction extends Action implements Implementation
         this.propertyName = propertyName;
     }
 
-    public void actionPerformedXXX(ActionEvent e) {
-//        String curImpl = source.getPropertyValue(propertyName) == null ? "" : source.getPropertyValue(propertyName).toString();
-//        className = getPlatformFacade().assignImpl(curImpl);
-//        super.actionPerformed(e);
+    public void perform(JavaFacade platformFacade) {
+        String curImpl = source.getPropertyValue(propertyName) == null ? "" : source.getPropertyValue(propertyName).toString();
+        className = platformFacade.assignImpl(curImpl);
+        super.actionPerformed();
     }
 
     public Command createCommand() {

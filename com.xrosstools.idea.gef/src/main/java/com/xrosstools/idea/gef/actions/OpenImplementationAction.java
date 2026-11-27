@@ -10,7 +10,12 @@ public class OpenImplementationAction extends Action implements ImplementationMe
         this.implementation = implementation;
     }
 
-    public void actionPerformed(ActionEvent e) {
-        getPlatformFacade().openImpl(implementation);
+    @Override
+    public void perform(JavaFacade platformFacade) {
+        platformFacade.openImpl(implementation);
+    }
+
+    public String getImplementation() {
+        return implementation;
     }
 }

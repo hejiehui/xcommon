@@ -5,9 +5,10 @@ import com.xrosstools.idea.gef.actions.tools.SearchModelAction;
 import javax.swing.*;
 import java.util.List;
 
-public interface PlatformFacade {
+public interface JavaFacade {
     void showErrorDialog(String dialogTitle, String dialogMessage);
     String showInputDialog(String dialogTitle, String dialogMessage, Icon icon, String initialValue);
+    List<String> showOptionsDialog(String dialogTitle, String dialogMessage, String[] options);
     void showFoundDialog(List<SearchModelAction.Entry> found);
 
     String assignImpl(String currentImpl);
