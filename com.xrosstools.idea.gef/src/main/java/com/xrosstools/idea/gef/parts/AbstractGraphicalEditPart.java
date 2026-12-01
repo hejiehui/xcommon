@@ -1,5 +1,10 @@
 package com.xrosstools.idea.gef.parts;
 
+import com.google.gson.JsonObject;
+import com.xrosstools.gef.XAction;
+import com.xrosstools.gef.lsp.JsonEditorFacade;
+import com.xrosstools.idea.gef.actions.ImplementationMenuBuilder;
+import com.xrosstools.idea.gef.actions.OpenImplementationAction;
 import com.xrosstools.idea.gef.figures.AbstractAnchor;
 import com.xrosstools.idea.gef.figures.ChopboxAnchor;
 import com.xrosstools.idea.gef.figures.Figure;
@@ -8,7 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public abstract class AbstractGraphicalEditPart extends AbstractEditPart {
+public abstract class AbstractGraphicalEditPart extends AbstractEditPart implements XAction {
     public static final int SELECTED_NONE = 0;
 
     public static final int SELECTED = 1;
@@ -26,10 +31,21 @@ public abstract class AbstractGraphicalEditPart extends AbstractEditPart {
         return null;
     }
 
-    /**
-     * Being double clicked
-     */
-    public void performAction() {}
+    public JsonObject openImplementation(String implementation) {
+        if(ImplementationMenuBuilder.isEmpty(implementation))
+            return null;
+
+        JsonObject request = new JsonObject();
+        request.addProperty(JsonEditorFacade.ACTION_TYPE, OpenImplementationAction.class.getSimpleName());
+        request.addProperty(JsonEditorFacade.ID, getId());
+
+        JsonObject params = new JsonObject();
+        params.addProperty(CLASS_NAME, ImplementationMenuBuilder.getClassName(implementation));
+        params.addProperty(METHOD_NAME, ImplementationMenuBuilder.getMethodName(implementation));
+
+        request.add("params", params);
+        return request;
+    }
 
     public List<AbstractGraphicalEditPart> getChildren() {
         return childEditParts;

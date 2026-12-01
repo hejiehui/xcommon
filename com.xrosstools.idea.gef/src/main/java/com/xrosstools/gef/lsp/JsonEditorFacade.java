@@ -1,12 +1,9 @@
 package com.xrosstools.gef.lsp;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.xrosstools.gef.*;
-import com.xrosstools.gef.lsp.actions.ActionConverter;
 import com.xrosstools.idea.gef.actions.Action;
-import com.xrosstools.idea.gef.actions.ActionContainer;
 import com.xrosstools.idea.gef.commands.PropertyChangeCommand;
 import com.xrosstools.idea.gef.figures.Connection;
 import com.xrosstools.idea.gef.figures.Figure;
@@ -27,61 +24,7 @@ import java.util.*;
 import java.util.List;
 
 // For client like VS Code, Eclipse, etc
-public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<T> {
-    public static final Gson GSON = new Gson();
-
-    // Command list
-    public static final String INITIALIZE = "initialize";
-    public static final String HANDLE_INPUT_EVENT = "handleInputEvent";
-    public static final String SELECT_MODEL = "selectModel";
-    public static final String SELECT_TREE_NODE = "selectTreeNode";
-    public static final String SELECT_PALETTE = "selectPalette";
-    public static final String SELECT_TOOL = "selectTool";
-    public static final String SELECT_CONTEXT_MENU = "selectContextMenu";
-    public static final String GET_TREE_NODE_CONTEXT_MENU = "getTreeNodeContextMenu";
-    public static final String SUBMIT_INPUT = "submitInputs";
-    public static final String UPDATE_PROPERTY = "updateProperty";
-    public static final String GET_XML = "getXml";
-
-    public static final String[] COMMANDS = new String[]{
-            INITIALIZE,
-            HANDLE_INPUT_EVENT,
-            SELECT_MODEL, SELECT_TREE_NODE,
-            SELECT_PALETTE, SELECT_TOOL, SELECT_CONTEXT_MENU, GET_TREE_NODE_CONTEXT_MENU,
-            SUBMIT_INPUT, UPDATE_PROPERTY, GET_XML};
-
-    // Event list
-    public static final String MOUSE_PRESSED = "MOUSE_PRESSED";
-    public static final String MOUSE_RELEASED = "MOUSE_RELEASED";
-    public static final String MOUSE_CLICKED = "MOUSE_CLICKED";
-    public static final String MOUSE_MOVED = "MOUSE_MOVED";
-    public static final String MOUSE_DRAGGED = "MOUSE_DRAGGED";
-    public static final String MOUSE_ENTERED = "MOUSE_ENTERED";
-    public static final String MOUSE_EXITED = "MOUSE_EXITED";
-    public static final String MOUSE_WHEEL = "MOUSE_WHEEL";
-    public static final String KEY_PRESSED = "KEY_PRESSED";
-    public static final String KEY_RELEASED = "KEY_RELEASED";
-    public static final String KEY_TYPED = "KEY_TYPED";
-
-    // JSON keys
-    public static final String PALETTE = "palette";
-    public static final String TOOLBAR = "toolbar";
-
-    public static final String ID = "id";
-    public static final String ACTION_TYPE = "actionType";
-    public static final String PARAMS = "params";
-
-    public static final String CATEGORY = "category";
-    public static final String VALUE = "value";
-    public static final String VALUES = "values";
-    public static final String LABEL = "label";
-    public static final String TOOLTIP = "tooltip";
-    public static final String ICON_ID = "iconId";
-    public static final String CHECKED = "checked";
-    public static final String SUB_ITEMS = "subItems";
-    public static final String IS_SEPARATOR = "isSeparator";
-    public static final String ENABLED = "enabled";
-
+public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade<T>, JsonEditorConstants {
     private EditorInteraction<T> editorInteraction;
     private ContentProvider<T> provider;
 
@@ -105,12 +48,14 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     private String tooltipText;
     private String modelToSave;
     private List<Action> popupMenu;
+
+    private JsonObject actionRequest;
     private JsonObject actionResult;
 
     private String curCommand;
     private String curEventType;
 
-    public LspEditorFacade(String uri, String content, ContentProvider<T> provider, ActionConverter actionConverter) throws Exception {
+    public JsonEditorFacade(String uri, String content, ContentProvider<T> provider) throws Exception {
         this.uri = uri;
         this.provider = provider;
         iconMap = initIconMap();
@@ -118,8 +63,8 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         editorInteraction = new EditorInteraction<T>(this, provider, iconMap);
         editorInteraction.setModel(provider.convert(content));
 
-        this.actionConverter = actionConverter;
-        actionConverter.initialize(editorInteraction, iconMap);
+        this.actionConverter = new ActionConverter();
+        actionConverter.initialize(iconMap);
     }
 
     public JsonObject contentChanged(String content) {
@@ -155,27 +100,18 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     }
 
     private JsonArray initPalette() {
-        JsonArray palette = new JsonArray();
-        for (Action action : provider.getPaletteItems()) {
-            palette.add(convert(action));
-            paletteItems.put(action.getText(), action);
-        }
-
-        return palette;
+        return actionConverter.convert(paletteItems, provider.getPaletteItems());
     }
 
     private JsonArray initToolbar() {
         JsonArray toolbar = new JsonArray();
-        for (Action action : provider.getToolbarItems())
-            toolbar.add(convert(toolbarItems, action));
-
-        toolbar.add(convert(toolbarItems, new UndoAction(editorInteraction)));
-        toolbar.add(convert(toolbarItems, new RedoAction(editorInteraction)));
-
+        List<Action> tools = new ArrayList<>(provider.getToolbarItems());
+        tools.add(new UndoAction(editorInteraction));
+        tools.add(new RedoAction(editorInteraction));
 //        toolbar.add(ControlItem.convert(toolbarItems, new SearchModelAction(editorInteraction)));
 //        toolbar.add(convert(new ExportPngAction(this)));
+        return actionConverter.convert(toolbarItems, tools);
 
-        return toolbar;
     }
 
     private JsonObject initialize() {
@@ -226,32 +162,39 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
                 case INITIALIZE:
                     return initialize();
                 case SELECT_MODEL:
-                    return selectModel(parameters.get(ID).getAsString());
+                    selectModel(parameters.get(ID).getAsString());
+                    break;
                 case SELECT_TREE_NODE:
-                    return selectTreeNode(parameters.get(ID).getAsString());
+                    selectTreeNode(parameters.get(ID).getAsString());
+                    break;
                 case SELECT_PALETTE:
-                    return selectPalette(parameters.get(ID).getAsString());
+                    performAction(paletteItems, parameters.get(ID).getAsString(), getParams(parameters));
+                    break;
                 case SELECT_TOOL:
-                    return selectTool(parameters.get(ID).getAsString());
+                    performAction(toolbarItems, parameters.get(ID).getAsString(), getParams(parameters));
+                    break;
                 case SELECT_CONTEXT_MENU:
-                    log(command);
-                    return selectContextMenu(parameters.get(ID).getAsString(), parameters);
+                    performAction(menuItems, parameters.get(ID).getAsString(), getParams(parameters));
+                    break;
+                case PERFORM_ACTION:
+                    performAction(parameters.get(ID).getAsString(), getParams(parameters));
+                    break;
                 case GET_TREE_NODE_CONTEXT_MENU:
-                    return getTreeNodeContextMenu(parameters.get(ID).getAsString());
-                case SUBMIT_INPUT:
-                    return submitInputs(parameters.get(ID).getAsString(), parameters.get(VALUES).getAsJsonObject());
+                    getTreeNodeContextMenu(parameters.get(ID).getAsString());
+                    break;
                 case UPDATE_PROPERTY:
-                    return updateProperty(
+                    updateProperty(
                             parameters.get(CATEGORY) == null ? null : parameters.get(CATEGORY).getAsString(),
                             parameters.get(ID).getAsString(),
                             parameters.get(VALUE).getAsString());
-                case GET_XML:
-                    return getXml();
+                    break;
                 case HANDLE_INPUT_EVENT:
-                    return handleInputEvent(parameters.get("eventType").getAsString(), parameters.get("data").getAsJsonObject());
+                    handleInputEvent(parameters.get("eventType").getAsString(), parameters.get("data").getAsJsonObject());
+                    break;
                 default:
                     throw new IllegalArgumentException("Unknown command: " + command);
             }
+            return getLastResponse();
         } catch (Throwable e) {
             log(e.getMessage());
             e.printStackTrace(System.err);
@@ -259,7 +202,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         }
     }
 
-    private JsonObject handleInputEvent(String eventType, JsonObject data) {
+    private void handleInputEvent(String eventType, JsonObject data) {
         curEventType = eventType;
         switch (eventType) {
             case MOUSE_PRESSED:
@@ -269,7 +212,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
                 editorInteraction.mouseReleased(toMouseEventData(data));
                 break;
             case MOUSE_CLICKED:
-                editorInteraction.mouseClicked(toMouseEventData(data));
+                actionRequest = editorInteraction.mouseClicked(toMouseEventData(data));
                 break;
             case MOUSE_MOVED:
                 editorInteraction.mouseMoved(toMouseEventData(data));
@@ -298,71 +241,51 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
             default:
                 log("eventType == null");
         }
-
-        return getLastResponse();
     }
 
-    private JsonObject selectModel(String id) {
+    private void selectModel(String id) {
         Object model = editorInteraction.getRoot().findEditPartById(id).getModel();
         editorInteraction.selectModel(model);
-        // focus main window
-        return getLastResponse();
     }
 
-    private JsonObject selectTreeNode(String id) {
+    private void selectTreeNode(String id) {
         log("selectTreeNode: " + id);
         Object model = editorInteraction.getTreeRoot().findEditPartById(id).getModel();
         editorInteraction.selectTreeModel(model);
-        return getLastResponse();
     }
 
-    private JsonObject selectPalette(String id) {
-        paletteItems.get(id).actionPerformed();
-        return getLastResponse();
+    private void performAction(String id, JsonObject params) {
+        if(editorInteraction.getLastSelected().getPart() != null && !editorInteraction.getLastSelected().getPart().getId().equals(id))
+            actionResult = editorInteraction.getLastSelected().getPart().actionPerformed(params);
     }
 
-    private JsonObject selectTool(String id) {
-        toolbarItems.get(id).actionPerformed();
-        return getLastResponse();
+    private void performAction(Map<String, Action> actionMap, String id, JsonObject params) {
+        if(actionMap.containsKey(id)) {
+            Action action = actionMap.get(id);
+            action.setExecutor(editorInteraction);
+            actionResult = action.actionPerformed(params);
+            actionResult.addProperty(ACTION_TYPE, action.getActionType());
+        }
     }
 
-    private JsonObject selectContextMenu(String id, JsonObject parameters) {
-        JsonObject params = parameters.get(PARAMS) == null ? new JsonObject() : parameters.get(PARAMS).getAsJsonObject();
-        log(id + params);
-        actionConverter.actionPerformed(menuItems.get(id), params);
-        actionResult = params;
-        return getLastResponse();
+    private static JsonObject getParams(JsonObject parameters) {
+        return parameters.get(PARAMS) == null ? new JsonObject() : parameters.get(PARAMS).getAsJsonObject();
     }
 
-    private JsonObject getTreeNodeContextMenu(String id) {
+    private void getTreeNodeContextMenu(String id) {
         AbstractTreeEditPart treePart = (AbstractTreeEditPart) editorInteraction.getTreeRoot().findEditPartById(id);
         showContextMenu(-1, -1, editorInteraction.getOutlineContextMenuItems(treePart));
-
-        return getLastResponse();
     }
 
-    private JsonObject submitInputs(String id, JsonObject values) {
-        return getLastResponse();
-    }
-
-    private JsonObject updateProperty(String cat, String id, Object value) {
-        IPropertySource model = (IPropertySource) selectedModel;
+    private void updateProperty(String cat, String id, Object value) {
         PropertyChangeCommand cmd = cat == null ?
                 new PropertyChangeCommand((IPropertySource) selectedModel, id, value) :
                 new PropertyChangeCommand((IPropertySource) selectedModel, cat, id, value);
         editorInteraction.execute(cmd);
-        return getLastResponse();
-    }
-
-    private JsonObject getXml() {
-        log("getXml");
-        save(editorInteraction.getModel());
-        return getLastResponse();
     }
 
     @Override
     public synchronized void setToolTipText(String tooltip) {
-//        log("tooltip" + tooltip);
         this.tooltipText = tooltip;
     }
 
@@ -393,45 +316,47 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
     public synchronized JsonObject getLastResponse() {
         // 构建完整响应 JSON
         JsonObject response = new JsonObject();
-        response.addProperty("uri", uri);
+        response.addProperty(URI, uri);
 
         // 根图形（完整图形树）
         if (showRootFigure()) {
-            response.add("graphicModel", getRootFigure());
-            log("Response rootFigure: " + rootFigure.getId());
+            response.add(GRAPHIC_MODEL, getRootFigure());
         }
 
         // Tree outline
-        response.add("outlineModel", GSON.toJsonTree(convert(editorInteraction.getTreeRoot())));
+        response.add(OUTLINE_MODEL, GSON.toJsonTree(convert(editorInteraction.getTreeRoot())));
 
         // 选中的图形（可选）
-        response.add("selectedFigure", getSelected());
+        response.add(SELECTED_FIGURE, getSelected());
 
         // 选中的业务模型（用于属性面板）
         if (selectedModel instanceof IPropertySource) {
-            response.add("selectedModel", GSON.toJsonTree(PropertyItem.convert((IPropertySource) selectedModel)).getAsJsonArray());
-            log("selectedModel: " + response.get("selectedModel").toString());
+            response.add(SELECTED_MODEL, GSON.toJsonTree(PropertyItem.convert((IPropertySource) selectedModel)).getAsJsonArray());
         }
 
         getFeedback(response);
 
         // Tooltip（可选）
         if (tooltipText != null) {
-            response.addProperty("tooltip", tooltipText);
+            response.addProperty(TOOLTIP, tooltipText);
         }
 
         // Context Menu
         if (popupMenu != null) {
-            response.add("popupMenu", actionConverter.convertContextMenu(menuItems, popupMenu));
+            response.add(POPUP_MENU, actionConverter.convert(menuItems, popupMenu));
         }
 
         // Model content
         if (modelToSave != null) {
-            response.addProperty("modelContent", modelToSave);
+            response.addProperty(MODEL_CONTENT, modelToSave);
+        }
+
+        if (actionRequest != null) {
+            response.add(ACTION_REQUEST, actionRequest);
         }
 
         if (actionResult != null) {
-            response.add("actionResult", actionResult);
+            response.add(ACTION_RESULT, actionResult);
         }
 
         // 清空暂存（避免重复发送旧数据）
@@ -538,6 +463,7 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
         modelToSave = null;
         popupMenu = null;
         actionResult = null;
+        actionRequest = null;
     }
 
     // 如果需要保存模型，可以提供一个外部注入的保存函数
@@ -594,29 +520,6 @@ public class LspEditorFacade<T extends IPropertySource> implements EditorFacade<
             default:
                 return -1;
         }
-    }
-
-    private JsonObject convert(Map<String, Action> actionMap, Action action) {
-        JsonObject jsonObject = convert(action);
-        actionMap.put(action.getText(), action);
-        return jsonObject;
-    }
-
-    private JsonObject convert(Action action) {
-        JsonObject e = new JsonObject();
-        e.addProperty(ID, action.getText());
-        e.addProperty(TOOLTIP, action.getTooltip());
-        e.addProperty(ICON_ID, iconMap.get(action.getIcon()));
-
-        if (action instanceof ActionContainer) {
-            JsonArray subItems = new JsonArray();
-            for (Action child : ((ActionContainer) action).getSubItems()) {
-                subItems.add(convert(child));
-            }
-            e.add(SUB_ITEMS, subItems);
-        }
-
-        return e;
     }
 
     private void loadIconAsDataUri(String iconId, Class<?> clazz) {

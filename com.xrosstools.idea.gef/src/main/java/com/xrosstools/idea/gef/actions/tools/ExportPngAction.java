@@ -15,7 +15,7 @@ public class ExportPngAction extends Action {
     }
 
     @Override
-    public void perform(JavaFacade platformFacade) {
+    public void performAction(JavaFacade platformFacade) {
         platformFacade.saveAsPNG();
     }
 }

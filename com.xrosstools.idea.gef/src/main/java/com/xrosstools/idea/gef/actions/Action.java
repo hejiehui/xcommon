@@ -1,15 +1,14 @@
 package com.xrosstools.idea.gef.actions;
 
+import com.google.gson.JsonObject;
+import com.xrosstools.gef.XAction;
 import com.xrosstools.idea.gef.commands.Command;
 
 import javax.swing.*;
-import java.awt.event.ActionEvent;
 import java.beans.PropertyChangeListener;
 
-public abstract class Action {//implements ActionListener {
-    public static final Action SEPARATOR = new Action() {
-        public void actionPerformed(ActionEvent e) {}
-    };
+public abstract class Action implements XAction {
+    public static final Action SEPARATOR = new Action() {};
 
     private String text;
     private String tooltip;
@@ -20,8 +19,9 @@ public abstract class Action {//implements ActionListener {
     @Deprecated
     public void setListener(PropertyChangeListener listener) {}
 
-    public void setExecutor(CommandExecutor executor) {
+    public Action setExecutor(CommandExecutor executor) {
         this.executor = executor;
+        return this;
     }
 
     public CommandExecutor getExecutor() {
@@ -72,7 +72,27 @@ public abstract class Action {//implements ActionListener {
         executor.execute(c);
     }
 
-    public void perform(JavaFacade platformFacade) {}
-
     public Command createCommand() {return null;}
+
+    public JsonObject getActionRequest() {
+        JsonObject request = new JsonObject();
+
+        request.addProperty(ACTION_TYPE, getActionType());
+        request.addProperty(LABEL, getText());
+        request.addProperty(TOOLTIP, getTooltip());
+        request.addProperty(IS_SEPARATOR, this == Action.SEPARATOR);
+        request.addProperty(ENABLED, calculateEnabled());
+
+        JsonObject params = new JsonObject();
+        setRequestParams(params);
+        request.add(PARAMS, params);
+
+        return request;
+    }
+
+    public void setRequestParams(JsonObject params) {}
+
+    public String getActionType() {
+        return getClass().getSimpleName();
+    }
 }

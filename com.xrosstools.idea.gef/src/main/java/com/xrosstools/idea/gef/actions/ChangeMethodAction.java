@@ -1,5 +1,6 @@
 package com.xrosstools.idea.gef.actions;
 
+import com.google.gson.JsonObject;
 import com.xrosstools.idea.gef.ImplementationUtil;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.PropertyChangeCommand;
@@ -42,5 +43,21 @@ public class ChangeMethodAction extends Action {
 
     public void setMethodName(String methodName) {
         this.methodName = methodName;
+    }
+
+    @Override
+    public void setRequestParams(JsonObject params) {
+        params.addProperty(CLASS_NAME, getClassName());
+        params.addProperty(METHOD_NAME, getSelectedMethodName());
+    }
+
+    @Override
+    public JsonObject actionPerformed(JsonObject params) {
+        if(params.has(METHOD_NAME)) {
+            setMethodName(params.get(METHOD_NAME).getAsString());
+            actionPerformed();
+        }
+
+        return null;
     }
 }

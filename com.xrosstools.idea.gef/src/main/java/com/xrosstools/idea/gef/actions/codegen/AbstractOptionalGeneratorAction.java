@@ -1,6 +1,9 @@
 package com.xrosstools.idea.gef.actions.codegen;
 
+import com.google.gson.JsonObject;
+import com.xrosstools.gef.lsp.JsonEditorFacade;
 import com.xrosstools.idea.gef.actions.AbstractCodeGenerator;
+import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.idea.gef.actions.CodeGenHelper;
 import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.commands.Command;
@@ -116,15 +119,26 @@ public abstract class AbstractOptionalGeneratorAction extends AbstractCodeGenera
         sList.addAll(Arrays.asList(sArray));
     }
 
-    public IPropertySource getSource() {
-        return source;
+    @Override
+    public String getActionType(){
+        return AbstractOptionalGeneratorAction.class.getSimpleName();
     }
 
-    public String getClassType() {
-        return classType;
+    @Override
+    public void setRequestParams(JsonObject params){
+        super.setRequestParams(params);
+        params.add(OPTIONS, JsonEditorFacade.GSON.toJsonTree(getOptions(source, classType)));
+        params.addProperty(OPTIONS_DIALOG_TITLE, getText());
+        params.addProperty(OPTIONS_DIALOG_MESSAGE, getOptionMessage(source, classType));
     }
 
-    public void setSelectedOptions(List<String> selectedOptions) {
-        this.selectedOptions = selectedOptions;
+    @Override
+    public JsonObject actionPerformed(JsonObject params){
+        if(!params.has(OPTIONS))
+            return null;
+
+        selectedOptions = Arrays.asList(JsonEditorFacade.GSON.fromJson(params.get(SELECTED_OPTIONS).getAsJsonArray(), String[].class));
+        return super.actionPerformed(params);
     }
+
 }

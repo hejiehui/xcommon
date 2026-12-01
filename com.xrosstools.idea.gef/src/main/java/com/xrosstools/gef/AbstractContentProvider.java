@@ -8,6 +8,8 @@ import com.xrosstools.idea.gef.parts.EditPart;
 import com.xrosstools.idea.gef.util.IPropertySource;
 
 import javax.swing.*;
+import java.net.URI;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.List;
 
@@ -77,5 +79,19 @@ public abstract class AbstractContentProvider<T extends IPropertySource> impleme
     public <K extends ContentChangeListener<T>> K register(K listener) {
         editorInteraction.register(listener);
         return listener;
+    }
+
+    public static String getFileName(String uri) {
+        String fullFileName;
+        try {
+            fullFileName = Paths.get(new URI(uri)).getFileName().toString();
+        } catch (Exception e) {
+            System.err.println("Failed to parse URI, fallback to string split: " + e.getMessage());
+            String[] parts = uri.split("/");
+            fullFileName = parts[parts.length - 1];
+        }
+
+        int dotIndex = fullFileName.lastIndexOf('.');
+        return dotIndex > 0 ? fullFileName.substring(0, dotIndex) : fullFileName;
     }
 }

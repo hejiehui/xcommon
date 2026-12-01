@@ -1,6 +1,6 @@
 package com.xrosstools.idea.gef.actions;
 
-import java.awt.event.ActionEvent;
+import com.google.gson.JsonObject;
 
 public class OpenImplementationAction extends Action implements ImplementationMessages {
     private String implementation;
@@ -11,11 +11,13 @@ public class OpenImplementationAction extends Action implements ImplementationMe
     }
 
     @Override
-    public void perform(JavaFacade platformFacade) {
+    public void performAction(JavaFacade platformFacade) {
         platformFacade.openImpl(implementation);
     }
 
-    public String getImplementation() {
-        return implementation;
+    @Override
+    public void setRequestParams(JsonObject params) {
+        params.addProperty(CLASS_NAME, ImplementationMenuBuilder.getClassName(implementation));
+        params.addProperty(METHOD_NAME, ImplementationMenuBuilder.getMethodName(implementation));
     }
 }

@@ -1,5 +1,6 @@
 package com.xrosstools.gef;
 
+import com.google.gson.JsonObject;
 import com.xrosstools.idea.gef.figures.Figure;
 
 /**
@@ -16,7 +17,7 @@ public interface InteractionHandle {
     /** 鼠标事件处理 */
     default void mousePressed(MouseEventData e) {}
     default void mouseReleased(MouseEventData e) {}
-    default void mouseClicked(MouseEventData e) {}
+    default JsonObject mouseClicked(MouseEventData e) {return null;}
     default void mouseMoved(MouseEventData e) {}
     default void mouseDragged(MouseEventData e) {}
     default void mouseEntered(MouseEventData e) {}

@@ -1,5 +1,7 @@
 package com.xrosstools.idea.gef.actions;
 
+import com.google.gson.JsonObject;
+import com.xrosstools.gef.lsp.JsonEditorFacade;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.CreatePropertyCommand;
 import com.xrosstools.idea.gef.util.DataTypeEnum;
@@ -37,39 +39,22 @@ public class AddPredefinedPropertyAction extends Action {
         return command;
     }
 
-    public String getPropertyName() {
-        return propertyName;
+    @Override
+    public void setRequestParams(JsonObject params) {
+        params.addProperty(CLASS_NAME, className);
+        params.add(DEFINED_KEYS, JsonEditorFacade.GSON.toJsonTree(definedKeys));
+        params.add(CONFIGURABLE_TYPES, JsonEditorFacade.GSON.toJsonTree(DataTypeEnum.CONFIGURABLE_NAMES));
     }
 
-    public void setPropertyName(String propertyName) {
-        this.propertyName = propertyName;
-    }
+    @Override
+    public JsonObject actionPerformed(JsonObject params) {
+        if(params.has(TYPE_NAME) && params.has(KEY_NAME)) {// && params.has(INPUT_VALUE)
+            propertyType = params.get(TYPE_NAME).getAsString();
+            propertyName = params.get(KEY_NAME).getAsString();
+            //String value = params.get(INPUT_VALUE).getAsString();
 
-    public String getPropertyType() {
-        return propertyType;
-    }
-
-    public void setPropertyType(String propertyType) {
-        this.propertyType = propertyType;
-    }
-
-    public String getClassName() {
-        return className;
-    }
-
-    public void setClassName(String className) {
-        this.className = className;
-    }
-
-    public Set<String> getDefinedKeys() {
-        return definedKeys;
-    }
-
-    public void setDefinedKeys(Set<String> definedKeys) {
-        this.definedKeys = definedKeys;
-    }
-
-    public void setPropertyValue(String propertyValue) {
-        this.propertyValue = propertyValue;
+            actionPerformed();
+        }
+        return null;
     }
 }

@@ -27,7 +27,7 @@ public class SearchModelAction extends Action {
     }
 
     @Override
-    public void perform(JavaFacade platformFacade) {
+    public void performAction(JavaFacade platformFacade) {
         String keyword = platformFacade.showInputDialog(NAME, MESSAGE, GefIcons.SEARCH, "");
 
         if (keyword == null) return;

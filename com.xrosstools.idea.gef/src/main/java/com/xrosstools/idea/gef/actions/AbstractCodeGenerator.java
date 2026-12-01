@@ -1,5 +1,6 @@
 package com.xrosstools.idea.gef.actions;
 
+import com.google.gson.JsonObject;
 import com.xrosstools.idea.gef.commands.Command;
 
 public abstract class AbstractCodeGenerator extends Action {
@@ -26,14 +27,6 @@ public abstract class AbstractCodeGenerator extends Action {
         return null;
     }
 
-    public void setPackageName(String packageName) {
-        this.packageName = packageName;
-    }
-
-    public void setClassName(String className) {
-        this.className = className;
-    }
-
     /**
      * Allow subclass shows and collect additional information
      * @return if continue processing
@@ -49,7 +42,7 @@ public abstract class AbstractCodeGenerator extends Action {
     }
 
     @Override
-    public void perform(JavaFacade platformFacade) {
+    public void performAction(JavaFacade platformFacade) {
         // ----- 第1步：显示包选择对话框（只选包，不调用 getDirectories）-----
         String selectedPackage = platformFacade.selectPackage(getDefaultPackage());
         if (selectedPackage == null) return;  // 用户取消
@@ -71,5 +64,31 @@ public abstract class AbstractCodeGenerator extends Action {
 
     public boolean isEmpty(String value) {
         return value == null || value.trim().isEmpty();
+    }
+
+    @Override
+    public String getActionType(){
+        return AbstractCodeGenerator.class.getSimpleName();
+    }
+
+    @Override
+    public void setRequestParams(JsonObject params){
+        params.addProperty(DEFAULT_FILE_NAME, getDefaultFileName());
+        params.addProperty(DEFAULT_PACKAGE_NAME, getDefaultPackage());
+        params.addProperty(DIALOG_TITLE, getTitle());
+    }
+
+    @Override
+    public JsonObject actionPerformed(JsonObject params){
+        if(!(params.has(CLASS_NAME) && params.has(PACKAGE_NAME)))
+            return null;
+
+        packageName = params.get(PACKAGE_NAME).getAsString();
+        className = params.get(CLASS_NAME).getAsString();
+
+        String content = getContent(packageName, className);
+        actionPerformed();
+        params.addProperty(GENERATED_CONTENT, content);
+        return params;
     }
 }

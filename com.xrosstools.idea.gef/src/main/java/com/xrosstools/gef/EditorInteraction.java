@@ -1,7 +1,9 @@
 package com.xrosstools.gef;
 
+import com.google.gson.JsonObject;
 import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.idea.gef.actions.CommandExecutor;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.CommandStack;
 import com.xrosstools.idea.gef.figures.Connection;
@@ -49,6 +51,8 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
     private CommandStack commandStack = new CommandStack();
     private AtomicBoolean inProcessing = new AtomicBoolean(false);
 
+    private JavaFacade javaFacade;
+
     // 当前状态处理器
     private InteractionHandle curHandle;
 
@@ -62,6 +66,11 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
     private final InteractionHandle targetEndpointSelectedHandle = new TargetEndpointSelectedHandle();
     private final InteractionHandle adjusterEndpointSelectedHandle = new AdjusterEndpointSelectedHandle();
 
+    public EditorInteraction(EditorFacade editorFacade, ContentProvider<T> contentProvider, JavaFacade javaFacade) {
+        this(editorFacade, contentProvider);
+        this.javaFacade = javaFacade;
+    }
+
     public EditorInteraction(EditorFacade editorFacade, ContentProvider<T> contentProvider) {
         this.editorFacade = editorFacade;
         this.contentProvider = contentProvider;
@@ -69,6 +78,8 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
 
         curHandle = readyHandle;
     }
+
+
 
     public EditorInteraction(EditorFacade editorFacade, ContentProvider<T> contentProvider, Map<Icon, String> iconMap) {
         this(editorFacade, contentProvider);
@@ -348,7 +359,7 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
     @Override
     public void mouseReleased(MouseEventData e) { curHandle.mouseReleased(e); }
     @Override
-    public void mouseClicked(MouseEventData e) { curHandle.mouseClicked(e); }
+    public JsonObject mouseClicked(MouseEventData e) { return curHandle.mouseClicked(e); }
     @Override
     public void mouseMoved(MouseEventData e) { curHandle.mouseMoved(e); }
     @Override
@@ -490,10 +501,14 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
         }
 
         @Override
-        public void mouseClicked(MouseEventData e) {
+        public JsonObject mouseClicked(MouseEventData e) {
             if (e.getClickCount() == 2 && lastSelected != null) {
-                lastSelected.getPart().performAction();
+                if(javaFacade == null)
+                    return lastSelected.getPart().getActionRequest();
+                else
+                    lastSelected.getPart().performAction(javaFacade);
             }
+            return null;
         }
 
         @Override
