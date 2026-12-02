@@ -1,9 +1,8 @@
 package com.xrosstools.idea.gef.util;
 
-//import com.intellij.openapi.ui.ComboBox;
-
 import javax.swing.*;
 import java.awt.event.ItemEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -41,6 +40,16 @@ public class ListPropertyDescriptor extends PropertyDescriptor {
 
     public ListPropertyDescriptor(Supplier<Object[]> provider) {
         this.provider = provider;
+    }
+
+    @Override
+    public boolean hasOptions() {
+        return true;
+    }
+
+    @Override
+    public String[] getDisplayOptions() {
+        return getDisplayOptions(provider.get());
     }
 
     public JComponent getEditor(Object value) {

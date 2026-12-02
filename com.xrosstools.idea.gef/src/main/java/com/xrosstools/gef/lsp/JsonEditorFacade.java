@@ -264,7 +264,8 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
             Action action = actionMap.get(id);
             action.setExecutor(editorInteraction);
             actionResult = action.actionPerformed(params);
-            actionResult.addProperty(ACTION_TYPE, action.getActionType());
+            if (actionResult != null)
+                actionResult.addProperty(ACTION_TYPE, action.getActionType());
         }
     }
 
@@ -277,7 +278,11 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
         showContextMenu(-1, -1, editorInteraction.getOutlineContextMenuItems(treePart));
     }
 
-    private void updateProperty(String cat, String id, Object value) {
+    private void updateProperty(String cat, String id, String valueText) {
+        IPropertyDescriptor descriptor = cat == null ? ((IPropertySource)selectedModel).getPropertyDescriptor(id) : ((IPropertySource)selectedModel).getPropertyDescriptor(cat, id);
+        Object value = descriptor.convertToProperty(valueText);
+
+        log("updateProperty: " + cat + "/" + id + " /" + value) ;
         PropertyChangeCommand cmd = cat == null ?
                 new PropertyChangeCommand((IPropertySource) selectedModel, id, value) :
                 new PropertyChangeCommand((IPropertySource) selectedModel, cat, id, value);
@@ -374,9 +379,9 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
                 curEventType.equalsIgnoreCase(MOUSE_ENTERED) ||
                 curEventType.equalsIgnoreCase(MOUSE_EXITED) ||
                 curEventType.equalsIgnoreCase(MOUSE_WHEEL));
-        if (result) {
-            log("curEventType: " + curEventType);
-        }
+//        if (result) {
+//            log("curEventType: " + curEventType);
+//        }
         return result;
     }
 
@@ -552,7 +557,9 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
         String id;
         String label;
         Object value;
+        boolean hasOptions;
         String[] options;
+        boolean isIndexValue;
 
         public static List<PropertyItem> convert(IPropertySource propertySource) {
             List<PropertyItem> items = new ArrayList<>();
@@ -562,8 +569,13 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
                 item.category = descriptor.getCategory();
                 item.id = descriptor.getId().toString();
                 item.label = descriptor.getLabel();
-                item.value = item.category == null ? propertySource.getPropertyValue(item.id) : propertySource.getPropertyValue(item.category, item.id);
-                //TODO options
+                Object value = item.category == null ? propertySource.getPropertyValue(item.id) : propertySource.getPropertyValue(item.category, item.id);
+                item.value = descriptor.getDisplayText(value);
+
+                item.hasOptions = descriptor.hasOptions();
+                item.options = descriptor.getDisplayOptions();
+
+                log("Options:" + Arrays.toString(item.options));
                 items.add(item);
             }
 

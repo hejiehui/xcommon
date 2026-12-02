@@ -3,7 +3,6 @@ package com.xrosstools.idea.gef.actions.codegen;
 import com.google.gson.JsonObject;
 import com.xrosstools.gef.lsp.JsonEditorFacade;
 import com.xrosstools.idea.gef.actions.AbstractCodeGenerator;
-import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.idea.gef.actions.CodeGenHelper;
 import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.commands.Command;

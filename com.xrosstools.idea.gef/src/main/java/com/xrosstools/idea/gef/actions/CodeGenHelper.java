@@ -1,19 +1,15 @@
 package com.xrosstools.idea.gef.actions;
 
-import com.intellij.openapi.module.Module;
-import com.intellij.openapi.module.ModuleManager;
-import com.intellij.openapi.project.Project;
-import com.intellij.openapi.roots.ContentEntry;
-import com.intellij.openapi.roots.ModuleRootManager;
-import com.intellij.openapi.roots.SourceFolder;
-import com.intellij.openapi.vfs.VfsUtilCore;
-import com.intellij.openapi.vfs.VirtualFile;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 public class CodeGenHelper {
+    public static final String RESOURCES_MARK = "/resources/";
+
     public static StringBuffer getTemplate(String filePath, Class helperClass){
         StringBuffer codeBuf = new StringBuffer();
 
@@ -78,24 +74,34 @@ public class CodeGenHelper {
         return value == null? "" : value;
     }
 
-    public static String findResourcesPath(Project project, VirtualFile file) {
-        for (Module module : ModuleManager.getInstance(project).getModules()) {
-            for (ContentEntry contentEntry : ModuleRootManager.getInstance(module).getContentEntries()) {
-                for (SourceFolder sourceFolder : contentEntry.getSourceFolders()) {
-                    if(sourceFolder.getFile() == null)
-                        continue;
 
-                    if (VfsUtilCore.isAncestor(sourceFolder.getFile(), file, false)) {
-                        if (sourceFolder.isTestSource() || sourceFolder.getFile().getPath().contains("resources")) {
-                            String resourceRoot = sourceFolder.getFile().getPath();
-                            return file.getPath().substring(resourceRoot.length() + 1);//Started with '/'
-                        }else{
-                            return file.getPath();
-                        }
-                    }
-                }
-            }
+    public static String getFileName(String uri) {
+        String fullFileName;
+        try {
+            fullFileName = Paths.get(new URI(uri)).getFileName().toString();
+        } catch (Exception e) {
+            System.err.println("Failed to parse URI, fallback to string split: " + e.getMessage());
+            String[] parts = uri.split("/");
+            fullFileName = parts[parts.length - 1];
         }
-        return file.getPath();
+
+        int dotIndex = fullFileName.lastIndexOf('.');
+        return dotIndex > 0 ? fullFileName.substring(0, dotIndex) : fullFileName;
+    }
+
+    public static String getModelPath(String uri) {
+        String fullPath;
+        try {
+            Path path = Paths.get(new URI(uri));
+            fullPath = path.toString().replace("\\", "/");
+        } catch (Exception e) {
+            // 在极端情况下的兜底（直接作为字符串处理）
+            fullPath = uri.replace("\\", "/");
+        }
+        int index = fullPath.lastIndexOf(RESOURCES_MARK);
+        if (index != -1)
+            return fullPath.substring(index + RESOURCES_MARK.length());
+
+        throw new IllegalArgumentException("Failed to parse URI, no " + RESOURCES_MARK + " is found in URI " + uri );
     }
 }

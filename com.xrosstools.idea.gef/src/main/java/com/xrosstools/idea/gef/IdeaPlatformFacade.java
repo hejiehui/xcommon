@@ -23,6 +23,13 @@ import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.search.PsiShortNamesCache;
 import com.intellij.util.OpenSourceUtil;
 import com.intellij.util.ui.UIUtil;
+
+import com.intellij.openapi.module.Module;
+import com.intellij.openapi.module.ModuleManager;
+import com.intellij.openapi.roots.ContentEntry;
+import com.intellij.openapi.roots.ModuleRootManager;
+import com.intellij.openapi.roots.SourceFolder;
+
 import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.actions.codegen.CodeGenOptionsDialog;
 import com.xrosstools.idea.gef.actions.tools.SearchModelAction;
@@ -46,6 +53,27 @@ public class IdeaPlatformFacade implements JavaFacade {
     public IdeaPlatformFacade(Project project, EditorPanel editorPanel) {
         this.project = project;
         this.editorPanel = editorPanel;
+    }
+
+    public static String findResourcesPath(Project project, VirtualFile file) {
+        for (Module module : ModuleManager.getInstance(project).getModules()) {
+            for (ContentEntry contentEntry : ModuleRootManager.getInstance(module).getContentEntries()) {
+                for (SourceFolder sourceFolder : contentEntry.getSourceFolders()) {
+                    if(sourceFolder.getFile() == null)
+                        continue;
+
+                    if (VfsUtilCore.isAncestor(sourceFolder.getFile(), file, false)) {
+                        if (sourceFolder.isTestSource() || sourceFolder.getFile().getPath().contains("resources")) {
+                            String resourceRoot = sourceFolder.getFile().getPath();
+                            return file.getPath().substring(resourceRoot.length() + 1);//Started with '/'
+                        }else{
+                            return file.getPath();
+                        }
+                    }
+                }
+            }
+        }
+        return file.getPath();
     }
 
     @Override

@@ -14,4 +14,21 @@ public interface IPropertySource {
     default Object getEditableValue(){return this;}
     default boolean isPropertySet(Object id){return true;}
     default void resetPropertyValue(Object id){}
+
+    default IPropertyDescriptor getPropertyDescriptor(Object id) {
+        return findPropertyDescriptor(getPropertyDescriptors(), id);
+    }
+
+    default IPropertyDescriptor getPropertyDescriptor(String category, Object id) {
+        return findPropertyDescriptor(getPropertyDescriptors(category), id);
+    }
+
+    default IPropertyDescriptor findPropertyDescriptor(IPropertyDescriptor[] descriptors, Object id) {
+        for (IPropertyDescriptor descriptor : descriptors) {
+            if (descriptor.getId().equals(id)) {
+                return descriptor;
+            }
+        }
+        return null;
+    }
 }
