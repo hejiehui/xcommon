@@ -47,6 +47,7 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
 
     private String tooltipText;
     private String modelToSave;
+    private String lastMModelSaved;
     private List<Action> popupMenu;
 
     private JsonObject actionRequest;
@@ -67,13 +68,15 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
         actionConverter.initialize(iconMap);
     }
 
-    public JsonObject contentChanged(String content) {
+    public void contentChanged(String content) {
         try {
+            if(content.equals(lastMModelSaved))
+                return;
+
             editorInteraction.setModel(provider.convert(content));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        return getLastResponse();
     }
 
     private Map<Icon, String> initIconMap() {
@@ -445,6 +448,7 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
     public synchronized void save(T model) {
         try {
             modelToSave = provider.convert(model);
+            lastMModelSaved = modelToSave;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -574,8 +578,6 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
 
                 item.hasOptions = descriptor.hasOptions();
                 item.options = descriptor.getDisplayOptions();
-
-                log("Options:" + Arrays.toString(item.options));
                 items.add(item);
             }
 
