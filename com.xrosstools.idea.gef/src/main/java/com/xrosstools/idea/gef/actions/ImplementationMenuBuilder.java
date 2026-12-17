@@ -38,17 +38,7 @@ public class ImplementationMenuBuilder implements ImplementationMessages {
             menu.add(new OpenImplementationAction(propertyName, implementation));
 
             if(allowMethod)
-                buildReferenceMethodMenu(menu, source, propertyName, implementation);
+                menu.add(new ChangeMethodAction(source, propertyName));
         }
-    }
-
-    public static void buildReferenceMethodMenu(List<Action> menu, IPropertySource source, String propertyName, String implementation) {
-        String methodName = getMethodName(implementation);
-
-        ActionContainer methodMenu = new ActionContainer();
-        methodMenu.setText(REFERENCE_METHOD_MSG + methodName);
-        methodMenu.add(new ChangeMethodAction(source, propertyName));
-
-        menu.add(methodMenu);
     }
 }

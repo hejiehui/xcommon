@@ -13,9 +13,7 @@ import javax.lang.model.element.Modifier;
 import java.util.List;
 import java.util.Set;
 
-public class ChangeMethodAction extends Action {
-    public static final String ANY_METHODS = "*";
-
+public class ChangeMethodAction extends Action implements ImplementationMessages {
     private IPropertySource source;
     private String propertyName;
     private String methodName;
@@ -30,7 +28,6 @@ public class ChangeMethodAction extends Action {
     public ChangeMethodAction(IPropertySource source, String propertyName){
         this.source = source;
         this.propertyName = propertyName;
-        this.methodName = ANY_METHODS;
     }
 
     public Command createCommand() {
@@ -70,9 +67,9 @@ public class ChangeMethodAction extends Action {
     public boolean needExtend() {return true;};
 
     public ActionContainer extend(JavaFacade platformFacade) {
-        ActionContainer methodActions = new ActionContainer(getText());
-
         String selectedMethodName = getSelectedMethodName();
+        ActionContainer methodActions = new ActionContainer(REFERENCE_METHOD_MSG + selectedMethodName);
+
         methodActions.add(new ChangeMethodAction(source, propertyName, ImplementationMenuBuilder.DEFAULT_METHOD, false));
         for(ClassMember m: platformFacade.getMethods(getClassName())) {
             ChangeMethodAction action = new ChangeMethodAction(source, propertyName, m.name, m.modifier == Modifier.PRIVATE);
@@ -80,6 +77,7 @@ public class ChangeMethodAction extends Action {
             methodActions .add(action);
 
         }
+
         return methodActions;
     }
 }
