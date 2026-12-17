@@ -89,4 +89,6 @@ public interface JsonEditorConstants {
     String SELECTED_OPTIONS = "selectedOptions";
     String OPTIONS_DIALOG_TITLE = "optionsDialogTitle";
     String OPTIONS_DIALOG_MESSAGE = "optionsDialogMessage";
+
+    String SEARCH_RESULT = "searchResult";
 }

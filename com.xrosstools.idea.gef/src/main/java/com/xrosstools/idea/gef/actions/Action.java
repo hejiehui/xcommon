@@ -1,13 +1,14 @@
 package com.xrosstools.idea.gef.actions;
 
 import com.google.gson.JsonObject;
-import com.xrosstools.gef.XAction;
+import com.xrosstools.gef.lsp.JsonEditorConstants;
 import com.xrosstools.idea.gef.commands.Command;
 
 import javax.swing.*;
 import java.beans.PropertyChangeListener;
+import java.util.List;
 
-public abstract class Action implements XAction {
+public abstract class Action implements JsonEditorConstants {
     public static final Action SEPARATOR = new Action() {};
 
     private String text;
@@ -64,6 +65,15 @@ public abstract class Action implements XAction {
         return true;
     }
 
+    public boolean needExtend() {return false;};
+
+    public ActionContainer extend(JavaFacade platformFacade) {return null;}
+
+    public Command createCommand() {return null;}
+
+    /**
+     * Do the actual logic with internal state
+     */
     public void actionPerformed() {
         Command c = createCommand();
         if(c == null)
@@ -72,8 +82,27 @@ public abstract class Action implements XAction {
         executor.execute(c);
     }
 
-    public Command createCommand() {return null;}
+    /**
+     * Do action in Java platform
+     *
+     * @param platformFacade all necessary tools for Java IDE
+     */
+    public void actionPerformed(JavaFacade platformFacade) {actionPerformed();}
 
+    /**
+     * Do action in non-Java platform
+     *
+     * @param params
+     * @return action result
+     */
+    public JsonObject actionPerformed(JsonObject params) {
+        actionPerformed();
+        return null;
+    }
+
+    /**
+     * Get extra parameters for non-java platform to display for the action
+     */
     public JsonObject getActionRequest() {
         JsonObject request = new JsonObject();
 
@@ -94,5 +123,15 @@ public abstract class Action implements XAction {
 
     public String getActionType() {
         return getClass().getSimpleName();
+    }
+
+    public static void extendActions(JavaFacade facade, List<Action> actions) {
+        for(int i = 0; i < actions.size(); i++) {
+            Action action = actions.get(i);
+
+            if(action.needExtend()) {
+                actions.set(i, action.extend(facade));
+            }
+        }
     }
 }

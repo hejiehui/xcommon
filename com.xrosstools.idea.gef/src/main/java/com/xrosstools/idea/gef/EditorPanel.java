@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.editor.Document;
+import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.vfs.VfsUtilCore;
@@ -12,13 +13,14 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiManager;
-import com.intellij.ui.IconManager;
 import com.intellij.ui.JBSplitter;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.table.JBTable;
 import com.intellij.ui.treeStructure.Tree;
 import com.xrosstools.gef.*;
 import com.xrosstools.idea.gef.actions.Action;
+import com.xrosstools.idea.gef.actions.ActionContainer;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.idea.gef.commands.CommandStack;
 import com.xrosstools.idea.gef.extensions.ExtensionManager;
@@ -55,8 +57,6 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
     private AbstractGraphicalEditPart root;
     private AbstractTreeEditPart treeRoot;
 
-    private ContextMenuProvider contextMenuBuilder;
-    private ContextMenuProvider outlineContextMenuProvider;
     private ToolbarExtension extension;
 
     private DefaultTreeModel treeModel;
@@ -64,25 +64,25 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
     private Figure lastSelected;
 
     private Project project;
-    private PanelContentProvider<T> contentProvider;
+    private VirtualFile virtualFile;
+    private ContentProvider<T> contentProvider;
+    private RootBuildListener rootBuildListener;
 
     private AtomicBoolean saving = new AtomicBoolean(false);
 
     private EditorInteraction<T> editorInteraction;
+    private JavaFacade javaFacade;
 
-    public EditorPanel(Project project, PanelContentProvider<T> contentProvider) throws Exception {
+    public EditorPanel(Project project, VirtualFile virtualFile, ContentProvider<T> contentProvider, RootBuildListener rootBuildListener) throws Exception {
         this.project = project;
+        this.virtualFile = virtualFile;
         this.contentProvider = contentProvider;
-        contentProvider.setEditorPanel(this);
+        this.rootBuildListener = rootBuildListener;
+        javaFacade = new IdeaPlatformFacade(project, this);
 
-        editorInteraction = new EditorInteraction<T>(this, contentProvider.getContentProvider());
+        editorInteraction = new EditorInteraction<T>(this, contentProvider);
         editorInteraction.setModel(loadDiagram());
 
-        contextMenuBuilder = contentProvider.getContextMenuProvider();
-        contextMenuBuilder.setExecutor(editorInteraction);
-
-        outlineContextMenuProvider = contentProvider.getOutlineContextMenuProvider();
-        outlineContextMenuProvider.setExecutor(editorInteraction);
         extension = ExtensionManager.createToolbarExtension(this);
 
         createVisual();
@@ -135,15 +135,13 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
         palette.setLayout(layout);
 
         palette.add(createResetButton());
-        contentProvider.buildPalette(palette);
 
-        //Set executor to action
-        int componentCount = palette.getComponentCount();
-        for (int i = 0; i < componentCount; i++) {
-            Component component = palette.getComponent(i);
-            if (component instanceof JButton && ((JButton) component).getActionListeners()[0] instanceof Action) {
-                ((Action) ((JButton) component).getActionListeners()[0]).setExecutor(editorInteraction);
-            }
+        for (Action action : contentProvider.getPaletteActions()) {
+            action.setExecutor(editorInteraction);
+            JButton btn = new JButton(action.getTooltip(), action.getIcon());
+            btn.setContentAreaFilled(false);
+            btn.addActionListener(e -> action.actionPerformed(javaFacade));
+            palette.add(btn);
         }
 
         return palette;
@@ -151,7 +149,17 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
 
     private JComponent createToolbar() {
         ActionManager actionManager = ActionManager.getInstance();
-        DefaultActionGroup actionGroup = (DefaultActionGroup) contentProvider.createToolbar();
+
+        DefaultActionGroup actionGroup = new DefaultActionGroup();
+        for (Action action : contentProvider.getToolbarActions()) {
+            if(action == Action.SEPARATOR)
+                actionGroup.addSeparator();
+            else {
+                action.setExecutor(editorInteraction);
+                actionGroup.add(adapt(action));
+            }
+        }
+
         createDefaultTools(actionGroup);
 
         actionGroup.addSeparator();
@@ -190,11 +198,44 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
     }
 
     private AnActionAdapter adapt(Action action) {
-        return new AnActionAdapter(action.getText(), action.getTooltip(), action.getIcon(), action);
+        return new AnActionAdapter(action.getText(), action.getTooltip(), action.getIcon(), action, javaFacade);
     }
 
-    private Icon getIcon(String iconId) {
-        return IconManager.getInstance().getIcon("/icons/" + iconId + ".png", contentProvider.getClass());
+    private JPopupMenu buildDisplayMenu(List<Action> actions) {
+        // It is important to extend high level actions before generate menu items
+        Action.extendActions(javaFacade, actions);
+
+        JPopupMenu menu = new JPopupMenu();
+        for (Action action : actions) {
+            if(action == Action.SEPARATOR)
+                menu.addSeparator();
+            else if(action instanceof ActionContainer)
+                menu.add(convertContextMenu((ActionContainer)action));
+            else
+                menu.add(createItem(action));
+        }
+        return menu;
+    }
+
+    private JMenu convertContextMenu(ActionContainer actionContainer) {
+        JMenu menu = new JMenu(actionContainer.getText());
+        for (Action action : actionContainer.getSubItems()) {
+            if(action == Action.SEPARATOR)
+                menu.addSeparator();
+            else if(action instanceof ActionContainer)
+                menu.add(convertContextMenu((ActionContainer)action));
+            else
+                menu.add(createItem(action));
+        }
+        return menu;
+    }
+
+    private JMenuItem createItem(Action action) {
+        action.setExecutor(editorInteraction);
+        JMenuItem item = new JMenuItem(action.getText());
+        item.addActionListener(e -> action.actionPerformed(javaFacade));
+        item.setSelected(action.isChecked());
+        return item;
     }
 
     private JComponent createTree() {
@@ -349,11 +390,11 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
         tableModel = createTableModel((IPropertySource) treeRoot.getModel());
 
         treeNavigator.setModel(treeModel);
-        contentProvider.preBuildRoot();
+        rootBuildListener.preBuildRoot();
 
         root.refresh();
         treeRoot.refresh();
-        contentProvider.postBuildRoot();
+        rootBuildListener.postBuildRoot();
 
         postBuild();
         updateRootFigure(root.getFigure());
@@ -375,7 +416,8 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
                     if (node == null)
                         return;
 
-                    outlineContextMenuProvider.buildDisplayMenu(node.getUserObject()).show(evt.getComponent(), evt.getX(), evt.getY());
+                    List<Action> outlineActions = contentProvider.getOutlineContextActions((AbstractTreeEditPart)node.getUserObject());
+                    buildDisplayMenu(outlineActions).show(evt.getComponent(), evt.getX(), evt.getY());
                 }
             }
         });
@@ -443,10 +485,13 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
     private T loadDiagramFromVfs() {
         try {
             getFile().refresh(false, false);
-            return contentProvider.getContent();
+
+            Document document = FileDocumentManager.getInstance().getDocument(getFile());
+
+            return contentProvider.convert(document.getText());
         } catch (Throwable e) {
             try {
-                Messages.showErrorDialog("Error: \n" + e.getMessage() + "\n" + VfsUtilCore.loadText(contentProvider.getFile()), "Can not load content change");
+                Messages.showErrorDialog("Error: \n" + e.getMessage() + "\n" + VfsUtilCore.loadText(virtualFile), "Can not load content change");
             } catch (Throwable e1) {
             }
             throw new IllegalArgumentException("Can not load content", e);
@@ -480,18 +525,14 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
                 saving.set(true);
 
                 String contentStr = contentProvider.convert(model);
-                //Old plugin
-                if (contentStr == null) {
-                    contentProvider.saveContent();
-                } else {
-                    PsiFile psiFile = PsiManager.getInstance(project).findFile(getFile());
-                    Document doc = PsiDocumentManager.getInstance(project).getDocument(psiFile);
-                    if (doc == null)
-                        contentProvider.saveContent();
-                    else {
-                        doc.setText(contentStr);
-                        PsiDocumentManager.getInstance(project).commitDocument(doc);
-                    }
+
+                PsiFile psiFile = PsiManager.getInstance(project).findFile(getFile());
+                Document doc = PsiDocumentManager.getInstance(project).getDocument(psiFile);
+                if (doc == null)
+                    getFile().setBinaryContent(contentStr.getBytes(getFile().getCharset()));
+                else {
+                    doc.setText(contentStr);
+                    PsiDocumentManager.getInstance(project).commitDocument(doc);
                 }
 
                 saving.set(false);
@@ -652,7 +693,7 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
     }
 
     public void showContextMenu(int x, int y, List<Action> actions) {
-        contextMenuBuilder.getLastMenu().show(unitPanel, x, y);
+        buildDisplayMenu(actions).show(unitPanel, x, y);
     }
 
     @Override
@@ -700,7 +741,7 @@ public class EditorPanel<T extends IPropertySource> extends JPanel implements Ed
      * Accessors for extension
      **/
     public VirtualFile getFile() {
-        return contentProvider.getFile();
+        return virtualFile;
     }
 
     public T getModel() {

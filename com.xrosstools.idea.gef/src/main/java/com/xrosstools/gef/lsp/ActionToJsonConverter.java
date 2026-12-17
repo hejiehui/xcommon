@@ -9,7 +9,7 @@ import javax.swing.*;
 import java.util.List;
 import java.util.Map;
 
-public class ActionConverter implements JsonEditorConstants {
+public class ActionToJsonConverter implements JsonEditorConstants {
     private Map<Icon, String> iconMap;
 
     public void initialize(Map<Icon, String> iconMap) {

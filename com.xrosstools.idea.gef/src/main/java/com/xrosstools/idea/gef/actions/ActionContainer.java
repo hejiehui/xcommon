@@ -26,4 +26,11 @@ public class ActionContainer extends Action {
     public Command createCommand() {
         return null;
     }
+
+    public boolean needExtend() {return true;};
+
+    public ActionContainer extend(JavaFacade platformFacade) {
+        extendActions(platformFacade, subItems);
+        return this;
+    }
 }

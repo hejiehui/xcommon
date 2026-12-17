@@ -16,25 +16,10 @@ public abstract class AbstractDiagramEditorProvider<T extends IPropertySource> i
     public abstract String getExtention();
     public abstract String getEditorTypeId();
 
-    private Project project;
-    private VirtualFile virtualFile;
+    public abstract ContentProvider<T> createContentProvider(VirtualFile virtualFile);
 
-    /**
-     * For backward compatible. The old version implements it to provide old version of PanelContentProvider.
-     * The new version will not implement it and will implement createPanelContentProvider instead.
-     * The default logic is to wrap ContentProvider into PanelContentProvider to work with EditPanel
-     */
-    @Deprecated
-    public PanelContentProvider<T> createPanelContentProvider(@NotNull Project project, @NotNull VirtualFile virtualFile) {
-        return null;
-    }
-
-    /**
-     * New subclass should override this method to provide ContentProvider.
-     * For old version, it will provide ContentProvider wrapper for PanelContentProvider to make it backward compatible
-     */
-    public ContentProvider<T> createContentProvider(VirtualFile virtualFile) {
-        return null;
+    public RootBuildListener createRootBuildListener() {
+        return new RootBuildListener(){};
     }
 
     @Override
@@ -51,18 +36,7 @@ public abstract class AbstractDiagramEditorProvider<T extends IPropertySource> i
     @NotNull
     @Override
     public FileEditor createEditor(@NotNull Project project, @NotNull VirtualFile virtualFile) {
-        this.project = project;
-        this.virtualFile = virtualFile;
-
-        PanelContentProvider<T> panelContentProvider = null;
-
-        ContentProvider<T> contentProvider = createContentProvider(virtualFile);
-        if(contentProvider != null) {
-            panelContentProvider = new PanelContentProviderAdapter<T>(project, virtualFile, contentProvider);
-        } else
-            panelContentProvider = createPanelContentProvider(project, virtualFile);
-
-        return new DiagramEditor<T>(project, getEditorTypeId(), panelContentProvider);
+        return new DiagramEditor<T>(project, getEditorTypeId(), virtualFile, createContentProvider(virtualFile), createRootBuildListener());
     }
 
     @NotNull
@@ -70,6 +44,4 @@ public abstract class AbstractDiagramEditorProvider<T extends IPropertySource> i
     public FileEditorPolicy getPolicy() {
         return FileEditorPolicy.HIDE_DEFAULT_EDITOR;
     }
-
-
 }

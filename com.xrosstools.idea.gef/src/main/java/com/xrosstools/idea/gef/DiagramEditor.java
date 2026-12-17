@@ -6,6 +6,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Key;
 import com.intellij.openapi.vfs.*;
 import com.intellij.psi.*;
+import com.xrosstools.gef.ContentProvider;
 import com.xrosstools.idea.gef.util.IPropertySource;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,13 +16,17 @@ import java.beans.PropertyChangeListener;
 
 public class DiagramEditor<T extends IPropertySource> extends PsiTreeChangeAdapter implements FileEditor, FileEditorManagerListener, VirtualFileListener {
     private String name;
-    private PanelContentProvider<T> contentProvider;
+    private VirtualFile virtualFile;
+    private ContentProvider<T> contentProvider;
+    private RootBuildListener rootBuildListener;
     private EditorPanel panel;
     private Project project;
 
-    public DiagramEditor(Project project, String name, PanelContentProvider<T> contentProvider) {
+    public DiagramEditor(Project project, String name, VirtualFile virtualFile, ContentProvider<T> contentProvider, RootBuildListener rootBuildListener) {
         this.name = name;
+        this.virtualFile = virtualFile;
         this.contentProvider = contentProvider;
+        this.rootBuildListener = rootBuildListener;
         this.project = project;
         PsiManager.getInstance(project).addPsiTreeChangeListener(this);
         VirtualFileManager.getInstance().addVirtualFileListener(this);
@@ -34,7 +39,7 @@ public class DiagramEditor<T extends IPropertySource> extends PsiTreeChangeAdapt
             return panel;
 
         try{
-            panel = new EditorPanel<>(project, contentProvider);
+            panel = new EditorPanel<>(project, virtualFile, contentProvider, rootBuildListener);
         }catch(Throwable e) {
             throw new IllegalArgumentException(e);
         }
@@ -60,7 +65,7 @@ public class DiagramEditor<T extends IPropertySource> extends PsiTreeChangeAdapt
 
     @Override
     public void contentsChanged(VirtualFileEvent event) {
-        if(event.getFile().equals(contentProvider.getFile()))
+        if(event.getFile().equals(virtualFile))
             if(panel != null)
                 panel.virtualFileChanged();
     }
@@ -72,7 +77,7 @@ public class DiagramEditor<T extends IPropertySource> extends PsiTreeChangeAdapt
 
     @Override
     public void childReplaced(PsiTreeChangeEvent event) {
-        if(event.getFile() == null || !event.getFile().getVirtualFile().equals(contentProvider.getFile()))
+        if(event.getFile() == null || !event.getFile().getVirtualFile().equals(virtualFile))
             return;
         PsiElement oldChild = event.getOldChild();
         PsiElement newChild = event.getNewChild();
@@ -88,7 +93,7 @@ public class DiagramEditor<T extends IPropertySource> extends PsiTreeChangeAdapt
     }
 
     public void childrenChanged(@NotNull PsiTreeChangeEvent event) {
-        if(event.getFile() == null || !event.getFile().getVirtualFile().equals(contentProvider.getFile()))
+        if(event.getFile() == null || !event.getFile().getVirtualFile().equals(virtualFile))
             return;
 
         psiChanged();
@@ -168,6 +173,6 @@ public class DiagramEditor<T extends IPropertySource> extends PsiTreeChangeAdapt
 
     @NotNull
     public VirtualFile getFile() {
-        return contentProvider.getFile();
+        return virtualFile;
     }
 }

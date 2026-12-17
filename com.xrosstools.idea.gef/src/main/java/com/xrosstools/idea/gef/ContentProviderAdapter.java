@@ -43,13 +43,13 @@ public class ContentProviderAdapter<T extends IPropertySource> implements Conten
     }
 
     @Override
-    public List<Action> getPaletteItems() {
+    public List<Action> getPaletteActions() {
         // EditorInteraction will never use this
         return null;
     }
 
     @Override
-    public List<Action> getToolbarItems() {
+    public List<Action> getToolbarActions() {
         // EditorInteraction will never use this
         return null;
     }
@@ -65,14 +65,14 @@ public class ContentProviderAdapter<T extends IPropertySource> implements Conten
     }
 
     @Override
-    public List<Action> getContextMenu(EditPart editPart) {
+    public List<Action> getContextActions(EditPart editPart) {
         contentProvider.getContextMenuProvider().buildDisplayMenu(editPart);
         // EditorPanel will call ContextMenuProvider.getLastMenu() later
         return null;
     }
 
     @Override
-    public List<Action> getOutlineContextMenu(AbstractTreeEditPart editPart) {
+    public List<Action> getOutlineContextActions(AbstractTreeEditPart editPart) {
         // EditorPanel will never use this
         return null;
     }

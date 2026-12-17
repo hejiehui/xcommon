@@ -12,27 +12,27 @@ import javax.swing.*;
 import java.util.List;
 import java.util.Set;
 
-import static com.xrosstools.idea.gef.ContextMenuProvider.createItem;
-
+// Use PropertyMenuBuilder instead
+@Deprecated
 public class ConfigMenuProvider {
     public static void buildPropertyMenu(Project project, JPopupMenu menu, String category, String propertyDisplayName, PropertyEntrySource properties) {
         JMenu createElementMenu = new JMenu(String.format("Create %s", propertyDisplayName));
 
         for(String typeName: DataTypeEnum.CONFIGURABLE_NAMES) {
-            createElementMenu.add(createItem(new InputTextCommandAction(typeName, String.format("Set %s name", propertyDisplayName), "", new CreatePropertyCommand(category, properties, DataTypeEnum.findByDisplayName(typeName)))));
+//            createElementMenu.add(createItem(new InputTextCommandAction(typeName, String.format("Set %s name", propertyDisplayName), "", new CreatePropertyCommand(category, properties, DataTypeEnum.findByDisplayName(typeName)))));
         }
 
         menu.add(createElementMenu);
 
         JMenu subRemove = new JMenu(String.format("Remove %s", propertyDisplayName));
         for(String name: properties.keySet(category)){
-            subRemove.add(createItem(name, false, new RemovePropertyCommand(category, properties, name)));
+//            subRemove.add(createItem(name, false, new RemovePropertyCommand(category, properties, name)));
         }
         menu.add(subRemove);
 
         JMenu subRename = new JMenu(String.format("Rename %s", propertyDisplayName));
         for(String name: properties.keySet(category)){
-            subRename.add(createItem(new InputTextCommandAction(name, String.format("Rename %s", name), name, new RenamePropertyCommand(category, properties, name))));
+//            subRename.add(createItem(new InputTextCommandAction(name, String.format("Rename %s", name), name, new RenamePropertyCommand(category, properties, name))));
         }
 
         menu.add(subRename);
@@ -55,7 +55,7 @@ public class ConfigMenuProvider {
             for (String typeName : DataTypeEnum.CONFIGURABLE_NAMES) {
                 CreatePropertyCommand cmd = new CreatePropertyCommand(propertiesCategory, source, DataTypeEnum.findByDisplayName(typeName));
                 cmd.setInputText(key);
-                createProperty.add(createItem(typeName, false, cmd));
+//                createProperty.add(createItem(typeName, false, cmd));
             }
             subSetValue.add(createProperty);
         }

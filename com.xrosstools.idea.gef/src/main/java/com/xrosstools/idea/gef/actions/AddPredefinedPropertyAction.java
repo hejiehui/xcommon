@@ -7,6 +7,8 @@ import com.xrosstools.idea.gef.commands.CreatePropertyCommand;
 import com.xrosstools.idea.gef.util.DataTypeEnum;
 import com.xrosstools.idea.gef.util.PropertyEntrySource;
 
+import javax.swing.*;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -23,10 +25,41 @@ public class AddPredefinedPropertyAction extends Action {
     private String propertyValue;
 
     public AddPredefinedPropertyAction(String propertiesCategory, PropertyEntrySource properties, String implementation) {
+        setText("Predefined properties");
         this.propertiesCategory = propertiesCategory;
         this.properties = properties;
         this.className = ImplementationMenuBuilder.getClassName(implementation);
         this.definedKeys = properties.keySet(propertiesCategory);
+    }
+
+    @Override
+    public boolean needExtend() {
+        return true;
+    }
+
+    @Override
+    public ActionContainer extend(JavaFacade platformFacade) {
+        ActionContainer subSetValue = new ActionContainer(getText());
+        List<String> propKeys = platformFacade.getPropertyKeys(className);
+        if (propKeys.isEmpty())
+            return subSetValue;
+
+        Set<String> keys = properties.keySet(propertiesCategory);
+
+        for (String key : propKeys) {
+            if(keys.contains(key))
+                continue;
+
+            ActionContainer createProperty = new ActionContainer(key);
+
+            for (String typeName : DataTypeEnum.CONFIGURABLE_NAMES) {
+                CreatePropertyCommand cmd = new CreatePropertyCommand(propertiesCategory, properties, DataTypeEnum.findByDisplayName(typeName));
+                cmd.setInputText(key);
+                createProperty.add(PropertyMenuBuilder.createAction(typeName, false, cmd));
+            }
+            subSetValue.add(createProperty);
+        }
+        return subSetValue;
     }
 
     @Override

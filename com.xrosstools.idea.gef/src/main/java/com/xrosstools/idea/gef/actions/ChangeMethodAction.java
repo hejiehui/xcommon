@@ -1,10 +1,17 @@
 package com.xrosstools.idea.gef.actions;
 
 import com.google.gson.JsonObject;
+import com.intellij.psi.PsiMethod;
 import com.xrosstools.idea.gef.ImplementationUtil;
 import com.xrosstools.idea.gef.commands.Command;
+import com.xrosstools.idea.gef.commands.CreatePropertyCommand;
 import com.xrosstools.idea.gef.commands.PropertyChangeCommand;
+import com.xrosstools.idea.gef.util.DataTypeEnum;
 import com.xrosstools.idea.gef.util.IPropertySource;
+
+import javax.lang.model.element.Modifier;
+import java.util.List;
+import java.util.Set;
 
 public class ChangeMethodAction extends Action {
     public static final String ANY_METHODS = "*";
@@ -18,7 +25,6 @@ public class ChangeMethodAction extends Action {
         this.source = source;
         this.propertyName = propertyName;
         this.methodName = methodName;
-        setChecked(methodName.equals(ImplementationUtil.getMethodName((String)source.getPropertyValue(propertyName))));
     }
 
     public ChangeMethodAction(IPropertySource source, String propertyName){
@@ -59,5 +65,21 @@ public class ChangeMethodAction extends Action {
         }
 
         return null;
+    }
+
+    public boolean needExtend() {return true;};
+
+    public ActionContainer extend(JavaFacade platformFacade) {
+        ActionContainer methodActions = new ActionContainer(getText());
+
+        String selectedMethodName = getSelectedMethodName();
+        methodActions.add(new ChangeMethodAction(source, propertyName, ImplementationMenuBuilder.DEFAULT_METHOD, false));
+        for(ClassMember m: platformFacade.getMethods(getClassName())) {
+            ChangeMethodAction action = new ChangeMethodAction(source, propertyName, m.name, m.modifier == Modifier.PRIVATE);
+            action.setChecked(selectedMethodName.equals(m.name));
+            methodActions .add(action);
+
+        }
+        return methodActions;
     }
 }

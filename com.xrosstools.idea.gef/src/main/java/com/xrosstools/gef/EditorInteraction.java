@@ -200,7 +200,7 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
     }
 
     public List<Action> getOutlineContextMenuItems(AbstractTreeEditPart selected) {
-        return contentProvider.getOutlineContextMenu(selected);
+        return contentProvider.getOutlineContextActions(selected);
     }
 
     // ----- 命令执行 -----
@@ -348,7 +348,7 @@ public class EditorInteraction<T extends IPropertySource> implements CommandExec
 
     private void showContextMenu(int x, int y) {
         if (lastSelected == null) return;
-        editorFacade.showContextMenu(x, y, contentProvider.getContextMenu(lastSelected.getPart()));
+        editorFacade.showContextMenu(x, y, contentProvider.getContextActions(lastSelected.getPart()));
     }
 
     // ----- InteractionHandle 默认实现 (主控状态) -----

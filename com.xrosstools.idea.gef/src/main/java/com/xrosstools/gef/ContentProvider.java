@@ -19,12 +19,12 @@ public interface ContentProvider<T extends IPropertySource> {
     T convert(String text) throws Exception;
     String convert(T diagram) throws Exception;
 
-    List<Action> getPaletteItems();
-    List<Action> getToolbarItems();
+    List<Action> getPaletteActions();
+    List<Action> getToolbarActions();
 
     EditPartFactory createEditPartFactory();
     EditPartFactory createTreePartFactory();
 
-    List<Action> getContextMenu(EditPart editPart);
-    List<Action> getOutlineContextMenu(AbstractTreeEditPart editPart);
+    List<Action> getContextActions(EditPart editPart);
+    List<Action> getOutlineContextActions(AbstractTreeEditPart editPart);
 }

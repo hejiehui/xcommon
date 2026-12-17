@@ -37,13 +37,4 @@ public interface PanelContentProvider<T extends IPropertySource>{
     default String convert(T diagram) throws Exception {
         return null;
     }
-
-    Icon getIconById(String id);
-
-    /**
-     * This is for backward compatible for old xross tools that does not provide ContentPovider
-     */
-    default ContentProvider<T> getContentProvider() {
-        return new ContentProviderAdapter<T>(this);
-    }
 }

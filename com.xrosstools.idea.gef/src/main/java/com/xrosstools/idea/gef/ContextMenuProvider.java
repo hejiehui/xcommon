@@ -1,9 +1,7 @@
 package com.xrosstools.idea.gef;
 
+import com.xrosstools.idea.gef.actions.*;
 import com.xrosstools.idea.gef.actions.Action;
-import com.xrosstools.idea.gef.actions.ActionContainer;
-import com.xrosstools.idea.gef.actions.CommandAction;
-import com.xrosstools.idea.gef.actions.CommandExecutor;
 import com.xrosstools.idea.gef.commands.Command;
 import com.xrosstools.gef.ContentProvider;
 import com.xrosstools.idea.gef.parts.AbstractTreeEditPart;
@@ -13,46 +11,14 @@ import javax.swing.*;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 
+//Use ContextActionBuilder
+@Deprecated
 public abstract class ContextMenuProvider {
     public static final ContextMenuProvider DEFAULT_PROVIDER = new ContextMenuProvider() {
         public JPopupMenu buildContextMenu(Object selected) {
             return new JPopupMenu();
         }
     };
-
-    public static class ContentProviderContextMenuProvider extends ContextMenuProvider {
-        private ContentProvider contentProvider;
-        private boolean isContextMenu;
-        public ContentProviderContextMenuProvider(ContentProvider contentProvider, boolean isContextMenu) {
-            this.contentProvider = contentProvider;
-            this.isContextMenu = isContextMenu;
-        }
-
-        public JPopupMenu buildContextMenu(Object selected) {
-            List<Action> actions = isContextMenu ? contentProvider.getContextMenu((EditPart)  selected) : contentProvider.getOutlineContextMenu((AbstractTreeEditPart) selected);
-            JPopupMenu menu = new JPopupMenu();
-            for (Action action : actions) {
-                if(action == Action.SEPARATOR)
-                    menu.addSeparator();
-                else if(action instanceof ActionContainer)
-                    menu.add(convertContextMenu((ActionContainer)action));
-                else
-                    menu.add(createItem(action));
-            }
-            return menu;
-        }
-
-        private JMenu convertContextMenu(ActionContainer actionContainer) {
-            JMenu menu = new JMenu(actionContainer.getText());
-            for (Action action : actionContainer.getSubItems()) {
-                if(action == Action.SEPARATOR)
-                    menu.addSeparator();
-                else
-                    menu.add(createItem(action));
-            }
-            return menu;
-        }
-    }
 
     private static final JMenuItem SEPARATOR = new JMenuItem();
 
@@ -93,15 +59,12 @@ public abstract class ContextMenuProvider {
         return SEPARATOR;
     }
 
-    public static JMenuItem createItem(Action action) {
+    public static JMenuItem createItem(CommandExecutor executor, JavaFacade facade, Action action) {
+        action.setExecutor(executor);
         JMenuItem item = new JMenuItem(action.getText());
-        item.addActionListener(e -> action.actionPerformed());
+        item.addActionListener(e -> action.actionPerformed(facade));
         item.setSelected(action.isChecked());
         return item;
-    }
-
-    public static JMenuItem createItem(String text, boolean checked, Command command) {
-        return createItem(new CommandAction(text, checked, command));
     }
 
     public static JMenuItem createItem(String text, List<JMenuItem> items) {

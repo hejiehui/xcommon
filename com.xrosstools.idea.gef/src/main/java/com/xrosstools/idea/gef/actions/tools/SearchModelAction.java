@@ -1,5 +1,7 @@
 package com.xrosstools.idea.gef.actions.tools;
 
+import com.google.gson.JsonObject;
+import com.xrosstools.gef.lsp.JsonEditorFacade;
 import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.gef.GefIcons;
 import com.xrosstools.gef.EditorInteraction;
@@ -27,20 +29,46 @@ public class SearchModelAction extends Action {
     }
 
     @Override
-    public void performAction(JavaFacade platformFacade) {
+    public void actionPerformed(JavaFacade platformFacade) {
         String keyword = platformFacade.showInputDialog(NAME, MESSAGE, GefIcons.SEARCH, "");
 
         if (keyword == null) return;
 
         List<Entry> found = new ArrayList<>();
-        search(keyword, found, "", editorInteraction.getTreeRoot());
+        search(keyword, found, "", editorInteraction.getTreeRoot(), false);
         if(found.isEmpty())
             platformFacade.showErrorDialog("Error", "No model found");
         else
             platformFacade.showFoundDialog(found);
     }
 
-    private void search(String text, List<Entry> found, String parent, AbstractTreeEditPart part) {
+    public void setRequestParams(JsonObject params) {
+        params.addProperty(DIALOG_TITLE, "Search");
+        params.addProperty(DIALOG_MESSAGE, "Please enter keyword");
+        params.addProperty(INITIAL_VALUE, "");
+    }
+
+    public JsonObject actionPerformed(JsonObject params) {
+        if(!params.has(INPUT_VALUE))
+            return null;
+
+        String keyword = params.get(INPUT_VALUE).getAsString();
+        JsonObject result = new JsonObject();
+        List<Entry> found = new ArrayList<>();
+        search(keyword, found, "", editorInteraction.getTreeRoot(), true);
+        if(found.isEmpty()) {
+            result.addProperty(DIALOG_TITLE, "Error");
+            result.addProperty(DIALOG_MESSAGE, "No model found");
+        } else {
+            result.addProperty(DIALOG_TITLE, "Search result");
+            result.addProperty(DIALOG_MESSAGE, "Keyword: " + keyword);
+            result.add(SEARCH_RESULT, JsonEditorFacade.GSON.toJsonTree(found));
+        }
+
+        return result;
+    }
+
+    private void search(String text, List<Entry> found, String parent, AbstractTreeEditPart part, boolean byId) {
         if(part == null)
             return;
 
@@ -50,7 +78,7 @@ public class SearchModelAction extends Action {
             String props = matchProperties(text, (IPropertySource)model);
             if(props != null) {
                 Entry entry = new Entry();
-                entry.model = model;
+                entry.model = byId ? part.getId() : model;
                 entry.name = parent + props;
                 found.add(entry);
             }
@@ -59,7 +87,7 @@ public class SearchModelAction extends Action {
         parent += NODE_SEPARATOR;
         for(Object child: part.getChildren()) {
             if(child != null && child instanceof AbstractTreeEditPart)
-                search(text, found, parent, (AbstractTreeEditPart)child);
+                search(text, found, parent, (AbstractTreeEditPart)child, byId);
         }
     }
 

@@ -1,9 +1,9 @@
 package com.xrosstools.idea.gef.parts;
 
 import com.google.gson.JsonObject;
-import com.xrosstools.gef.XAction;
-import com.xrosstools.gef.lsp.JsonEditorFacade;
+import com.xrosstools.gef.lsp.JsonEditorConstants;
 import com.xrosstools.idea.gef.actions.ImplementationMenuBuilder;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.actions.OpenImplementationAction;
 import com.xrosstools.idea.gef.figures.AbstractAnchor;
 import com.xrosstools.idea.gef.figures.ChopboxAnchor;
@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public abstract class AbstractGraphicalEditPart extends AbstractEditPart implements XAction {
+public abstract class AbstractGraphicalEditPart extends AbstractEditPart implements JsonEditorConstants {
     public static final int SELECTED_NONE = 0;
 
     public static final int SELECTED = 1;
@@ -31,13 +31,37 @@ public abstract class AbstractGraphicalEditPart extends AbstractEditPart impleme
         return null;
     }
 
+    /**
+     * For double-click action in Java environment
+     */
+    public void performAction(JavaFacade platformFacade) {
+        if(!ImplementationMenuBuilder.isEmpty(getImplementation()))
+            platformFacade.openImpl(getImplementation());
+    }
+
+    /**
+     * For double-click action in non-java environment
+     */
+    public JsonObject getActionRequest() {
+        if(ImplementationMenuBuilder.isEmpty(getImplementation()))
+            return null;
+
+        return new OpenImplementationAction("", getImplementation()).getActionRequest();
+    }
+
+    public String getImplementation() {
+        return null;
+    }
+
+    //TODO to be removed
+    @Deprecated
     public JsonObject openImplementation(String implementation) {
         if(ImplementationMenuBuilder.isEmpty(implementation))
             return null;
 
         JsonObject request = new JsonObject();
-        request.addProperty(JsonEditorFacade.ACTION_TYPE, OpenImplementationAction.class.getSimpleName());
-        request.addProperty(JsonEditorFacade.ID, getId());
+        request.addProperty(ACTION_TYPE, OpenImplementationAction.class.getSimpleName());
+        request.addProperty(ID, getId());
 
         JsonObject params = new JsonObject();
         params.addProperty(CLASS_NAME, ImplementationMenuBuilder.getClassName(implementation));

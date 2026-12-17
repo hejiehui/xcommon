@@ -6,6 +6,9 @@ import javax.swing.*;
 import java.util.List;
 
 public interface JavaFacade {
+    List<String> getPropertyKeys(String implementation);
+    List<ClassMember> getMethods(String implementation);
+
     void showErrorDialog(String dialogTitle, String dialogMessage);
     String showInputDialog(String dialogTitle, String dialogMessage, Icon icon, String initialValue);
     List<String> showOptionsDialog(String dialogTitle, String dialogMessage, String[] options);

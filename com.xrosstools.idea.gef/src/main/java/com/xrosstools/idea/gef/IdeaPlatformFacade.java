@@ -30,18 +30,22 @@ import com.intellij.openapi.roots.ContentEntry;
 import com.intellij.openapi.roots.ModuleRootManager;
 import com.intellij.openapi.roots.SourceFolder;
 
+import com.xrosstools.idea.gef.actions.ClassMember;
 import com.xrosstools.idea.gef.actions.JavaFacade;
 import com.xrosstools.idea.gef.actions.codegen.CodeGenOptionsDialog;
 import com.xrosstools.idea.gef.actions.tools.SearchModelAction;
 import org.jetbrains.annotations.Nullable;
 
 import javax.imageio.ImageIO;
+import javax.lang.model.element.Modifier;
 import javax.swing.*;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static com.xrosstools.idea.gef.actions.ImplementationMenuBuilder.*;
@@ -53,6 +57,65 @@ public class IdeaPlatformFacade implements JavaFacade {
     public IdeaPlatformFacade(Project project, EditorPanel editorPanel) {
         this.project = project;
         this.editorPanel = editorPanel;
+    }
+
+    @Override
+    public List<String> getPropertyKeys(String implementation) {
+        final List<String>[] result = new List[1];
+        ProgressManager.getInstance().runProcessWithProgressSynchronously(() -> {
+            // 后台线程执行
+            result[0] = ApplicationManager.getApplication().runReadAction((Computable<List<String>>) () -> {
+                List<String> propKeys = new ArrayList<>();
+                if (isEmpty(implementation))
+                    return propKeys;
+
+                String className = getClassName(implementation);
+                PsiClass type = findClass(project, className);
+
+                if (null == type) return propKeys;
+
+                for (PsiField f : type.getFields()) {
+                    if (f.getNameIdentifier().getText().startsWith(PROPERTY_KEY_PREFIX) && f.getType().getPresentableText().equals("String")) {
+                        String text = f.getText();
+                        int start = text.indexOf('"');
+                        if (start <= 0)
+                            continue;
+
+                        int end = text.indexOf('"', start + 1);
+                        text = text.substring(start + 1, end);
+                        propKeys.add(text);
+                    }
+                }
+
+                return propKeys;
+            });
+        }, "Loading Predefined Keys", true, project);
+        return result[0];
+    }
+
+    @Override
+    public List<ClassMember> getMethods(String implementation) {
+        final List<ClassMember>[] result = new List[1];
+        ProgressManager.getInstance().runProcessWithProgressSynchronously(() -> {
+            // 后台线程执行
+            result[0] = ApplicationManager.getApplication().runReadAction((Computable<List<ClassMember>>) () -> {
+                PsiClass psiClass = findClass(project, implementation);
+
+                if (psiClass == null)
+                    return Collections.emptyList();
+
+                List<ClassMember> methods = new ArrayList<>();
+                for (PsiMethod m : psiClass.getMethods()) {
+                    if (m.isConstructor()) continue;
+
+                    //TODO fix modifier
+                    methods.add(new ClassMember(m.getName(), Modifier.PUBLIC));
+                }
+
+                return methods;
+            });
+        }, "Loading Methods", true, project);
+        return result[0];
     }
 
     public static String findResourcesPath(Project project, VirtualFile file) {

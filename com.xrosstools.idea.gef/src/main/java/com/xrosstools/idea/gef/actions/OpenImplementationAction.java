@@ -11,7 +11,7 @@ public class OpenImplementationAction extends Action implements ImplementationMe
     }
 
     @Override
-    public void performAction(JavaFacade platformFacade) {
+    public void actionPerformed(JavaFacade platformFacade) {
         platformFacade.openImpl(implementation);
     }
 

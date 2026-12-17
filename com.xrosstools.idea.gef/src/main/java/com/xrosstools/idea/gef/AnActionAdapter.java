@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.Presentation;
 import com.xrosstools.idea.gef.actions.Action;
 import com.xrosstools.idea.gef.actions.CommandExecutor;
+import com.xrosstools.idea.gef.actions.JavaFacade;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,9 +14,12 @@ import java.awt.event.ActionListener;
 
 public class AnActionAdapter extends AnAction {
     private Action listener;
-    public AnActionAdapter(@Nullable String text, @Nullable String description, @Nullable Icon icon, @Nullable Action listener) {
+    private JavaFacade facade;
+
+    public AnActionAdapter(@Nullable String text, @Nullable String description, @Nullable Icon icon, @Nullable Action listener, JavaFacade facade) {
         super(text, description, icon);
         this.listener = listener;
+        this.facade = facade;
     }
 
     public AnActionAdapter(Action action, CommandExecutor executor) {
@@ -27,7 +31,7 @@ public class AnActionAdapter extends AnAction {
     @Override
     public void actionPerformed(@NotNull AnActionEvent anActionEvent) {
         //TODO in the future, we need to construct action event from anActionEvent.
-        listener.actionPerformed();
+        listener.actionPerformed(facade);
     }
 
     @Override
@@ -43,9 +47,5 @@ public class AnActionAdapter extends AnAction {
         presentation.setEnabled(enabled);
         if(presentation.isEnabled())
             presentation.setText(action.getText());
-    }
-
-    public ActionListener getListener() {
-        return e-> listener.actionPerformed();
     }
 }

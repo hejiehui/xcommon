@@ -24,7 +24,11 @@ import static com.xrosstools.idea.gef.ContextMenuProvider.*;
  * To avoid Slow Operation is prohibited in EDT:
  * For method that returns value, do time-consuming job without backend thread. E.g. findClass
  * For void method do time-consuming job in backend thread. E.g. openImpl
+ *
+ * This class is no longer used. Use JavaFacade and ImplementationMenuBuilder instead
+ *
  */
+@Deprecated
 public class ImplementationUtil implements ImplementationMessages {
     public static final String SEPARATOR = "::";
     public static final String DEFAULT_METHOD = "#default";
@@ -128,17 +132,17 @@ public class ImplementationUtil implements ImplementationMessages {
     }
 
     public static void buildImplementationMenu(Project project, JPopupMenu menu, IPropertySource source, String propertyName, boolean allowMethod) {
-        String implementation = (String)source.getPropertyValue(propertyName);
-        if(isEmpty(implementation))
-            menu.add(createItem(new ChangeImplementationAction(ASSIGN_ACTION_MSG, source, propertyName)));
-        else{
-            menu.add(createItem(new ChangeImplementationAction(CHANGE_ACTION_MSG, source, propertyName)));
-            menu.add(createItem(new RemoveImplementationAction(source, propertyName)));
-            menu.add(createItem(new OpenImplementationAction(propertyName, implementation)));
-
-            if(allowMethod)
-                buildReferenceMethodMenu(project, menu, source, propertyName, implementation);
-        }
+//        String implementation = (String)source.getPropertyValue(propertyName);
+//        if(isEmpty(implementation))
+//            menu.add(createItem(new ChangeImplementationAction(ASSIGN_ACTION_MSG, source, propertyName)));
+//        else{
+//            menu.add(createItem(new ChangeImplementationAction(CHANGE_ACTION_MSG, source, propertyName)));
+//            menu.add(createItem(new RemoveImplementationAction(source, propertyName)));
+//            menu.add(createItem(new OpenImplementationAction(propertyName, implementation)));
+//
+//            if(allowMethod)
+//                buildReferenceMethodMenu(project, menu, source, propertyName, implementation);
+//        }
     }
 
     public static void buildReferenceMethodMenu(Project project, JPopupMenu menu, IPropertySource source, String propertyName, String implementation) {
@@ -146,9 +150,9 @@ public class ImplementationUtil implements ImplementationMessages {
         String methodName = getMethodName(implementation);
 
         JMenu methodMenu = new JMenu(REFERENCE_METHOD_MSG + methodName);
-        methodMenu.add(createItem(new ChangeMethodAction(source, propertyName, DEFAULT_METHOD, false)));
+//        methodMenu.add(createItem(new ChangeMethodAction(source, propertyName, DEFAULT_METHOD, false)));
         for(PsiMethod m: getMethodsInEDT(project, className)) {
-            methodMenu .add(createItem(new ChangeMethodAction(source, propertyName, m.getName(), m.hasModifierProperty(PsiModifier.PRIVATE))));
+//            methodMenu .add(createItem(new ChangeMethodAction(source, propertyName, m.getName(), m.hasModifierProperty(PsiModifier.PRIVATE))));
         }
         menu.add(methodMenu);
     }

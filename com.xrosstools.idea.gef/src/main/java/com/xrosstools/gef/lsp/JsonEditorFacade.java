@@ -15,11 +15,11 @@ import com.xrosstools.idea.gef.actions.tools.UndoAction;
 import com.xrosstools.idea.gef.util.IPropertyDescriptor;
 import com.xrosstools.idea.gef.util.IPropertySource;
 
+import static com.xrosstools.gef.lsp.EventConverter.*;
+import static com.xrosstools.gef.lsp.IconLoader.loadIconAsDataUri;
+
 import javax.swing.*;
 import java.awt.*;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.*;
 import java.util.List;
 
@@ -37,17 +37,18 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
     private Map<Icon, String> iconMap;
     private Map<String, String> iconDataCache = new HashMap<>();
 
-    private ActionConverter actionConverter;
+    private ActionToJsonConverter actionConverter;
 
     // 暂存数据
     private Figure rootFigure;
     private Object selectedModel;
+    private Object lastSelectedModel;
 
     private Figure insertionTarget;
 
     private String tooltipText;
     private String modelToSave;
-    private String lastMModelSaved;
+    private String lastModelSaved;
     private List<Action> popupMenu;
 
     private JsonObject actionRequest;
@@ -64,13 +65,13 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
         editorInteraction = new EditorInteraction<T>(this, provider, iconMap);
         editorInteraction.setModel(provider.convert(content));
 
-        this.actionConverter = new ActionConverter();
+        this.actionConverter = new ActionToJsonConverter();
         actionConverter.initialize(iconMap);
     }
 
     public void contentChanged(String content) {
         try {
-            if(content.equals(lastMModelSaved))
+            if(content.equals(lastModelSaved))
                 return;
 
             editorInteraction.setModel(provider.convert(content));
@@ -82,20 +83,20 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
     private Map<Icon, String> initIconMap() {
         Map<Icon, String> iconMap = getDefaultIconMap();
 
-        loadIconAsDataUri(UndoAction.ID, this.getClass());
-        loadIconAsDataUri(RedoAction.ID, this.getClass());
-        loadIconAsDataUri(SearchModelAction.ID, this.getClass());
-        loadIconAsDataUri(ExportPngAction.ID, this.getClass());
+        loadIconAsDataUri(iconDataCache, UndoAction.ID, this.getClass());
+        loadIconAsDataUri(iconDataCache, RedoAction.ID, this.getClass());
+        loadIconAsDataUri(iconDataCache, SearchModelAction.ID, this.getClass());
+        loadIconAsDataUri(iconDataCache, ExportPngAction.ID, this.getClass());
 
         for (String iconId : iconMap.values()) {
-            loadIconAsDataUri(iconId, getClass());
+            loadIconAsDataUri(iconDataCache, iconId, getClass());
         }
 
         Map<Icon, String> additionalIconMap = provider.getIconMap();
         if (additionalIconMap.isEmpty()) return iconMap;
 
         for (String iconId : additionalIconMap.values()) {
-            loadIconAsDataUri(iconId, provider.getClass());
+            loadIconAsDataUri(iconDataCache, iconId, provider.getClass());
         }
 
         iconMap.putAll(additionalIconMap);
@@ -103,16 +104,15 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
     }
 
     private JsonArray initPalette() {
-        return actionConverter.convert(paletteItems, provider.getPaletteItems());
+        return actionConverter.convert(paletteItems, provider.getPaletteActions());
     }
 
     private JsonArray initToolbar() {
-        JsonArray toolbar = new JsonArray();
-        List<Action> tools = new ArrayList<>(provider.getToolbarItems());
+        List<Action> tools = new ArrayList<>(provider.getToolbarActions());
         tools.add(new UndoAction(editorInteraction));
         tools.add(new RedoAction(editorInteraction));
-//        toolbar.add(ControlItem.convert(toolbarItems, new SearchModelAction(editorInteraction)));
-//        toolbar.add(convert(new ExportPngAction(this)));
+        tools.add(new SearchModelAction(editorInteraction));
+        tools.add(new ExportPngAction());
         return actionConverter.convert(toolbarItems, tools);
 
     }
@@ -259,7 +259,7 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
 
     private void performAction(String id, JsonObject params) {
         if(editorInteraction.getLastSelected().getPart() != null && !editorInteraction.getLastSelected().getPart().getId().equals(id))
-            actionResult = editorInteraction.getLastSelected().getPart().actionPerformed(params);
+            actionResult = editorInteraction.getLastSelected().getPart().getActionRequest();
     }
 
     private void performAction(Map<String, Action> actionMap, String id, JsonObject params) {
@@ -290,6 +290,9 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
                 new PropertyChangeCommand((IPropertySource) selectedModel, id, value) :
                 new PropertyChangeCommand((IPropertySource) selectedModel, cat, id, value);
         editorInteraction.execute(cmd);
+
+        // Force refresh selectedModel
+        lastSelectedModel = null;
     }
 
     @Override
@@ -311,6 +314,7 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
     @Override
     public synchronized void updateSelectedModel(Object model) {
         this.selectedModel = model;
+        lastSelectedModel = null;
     }
 
     @Override
@@ -338,8 +342,9 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
         response.add(SELECTED_FIGURE, getSelected());
 
         // 选中的业务模型（用于属性面板）
-        if (selectedModel instanceof IPropertySource) {
+        if (lastSelectedModel != selectedModel && selectedModel instanceof IPropertySource) {
             response.add(SELECTED_MODEL, GSON.toJsonTree(PropertyItem.convert((IPropertySource) selectedModel)).getAsJsonArray());
+            lastSelectedModel = selectedModel;
         }
 
         getFeedback(response);
@@ -448,7 +453,7 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
     public synchronized void save(T model) {
         try {
             modelToSave = provider.convert(model);
-            lastMModelSaved = modelToSave;
+            lastModelSaved = modelToSave;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -468,92 +473,11 @@ public class JsonEditorFacade<T extends IPropertySource> implements EditorFacade
         curCommand = null;
         tooltipText = null;
         rootFigure = null;
-//        selectedModel  = null;
         modelToSave = null;
         popupMenu = null;
         actionResult = null;
         actionRequest = null;
-    }
-
-    // 如果需要保存模型，可以提供一个外部注入的保存函数
-    // private void saveModel(String uri, Object model) { ... }
-    // TODO simplify the data mapping
-    private MouseEventData toMouseEventData(JsonObject data) {
-        MouseEventData e = new MouseEventData();
-        e.setId(getEventId(data.get("type").getAsString()));
-        e.setX(data.get("x").getAsInt());
-        e.setY(data.get("y").getAsInt());
-        e.setClickCount(data.get("clickCount").getAsInt());
-        e.setButton(data.get("button").getAsInt());
-        e.setModifiersEx(data.get("modifiersEx").getAsInt());
-        e.setPopupTrigger(data.get("popupTrigger").getAsBoolean());
-        e.setWhen(data.get("when").getAsLong());
-        return e;
-    }
-
-    private KeyEventData toKeyEventData(JsonObject data) {
-        KeyEventData e = new KeyEventData();
-        e.setId(getEventId(data.get("type").getAsString()));
-        e.setKeyCode(data.get("keyCode").getAsInt());
-        e.setKeyChar(data.get("keyChar").getAsString().charAt(0));
-        e.setModifiersEx(data.get("modifiersEx").getAsInt());
-        e.setWhen(data.get("when").getAsLong());
-        e.setKey(data.get("key").getAsString().toLowerCase());
-        return e;
-    }
-
-    private int getEventId(String type) {
-        switch (type) {
-            case MOUSE_PRESSED:
-                return MouseEventData.MOUSE_PRESSED;
-            case MOUSE_RELEASED:
-                return MouseEventData.MOUSE_RELEASED;
-            case MOUSE_CLICKED:
-                return MouseEventData.MOUSE_CLICKED;
-            case MOUSE_MOVED:
-                return MouseEventData.MOUSE_MOVED;
-            case MOUSE_DRAGGED:
-                return MouseEventData.MOUSE_DRAGGED;
-            case MOUSE_ENTERED:
-                return MouseEventData.MOUSE_ENTERED;
-            case MOUSE_EXITED:
-                return MouseEventData.MOUSE_EXITED;
-            case MOUSE_WHEEL:
-                return MouseEventData.MOUSE_WHEEL;
-            case KEY_PRESSED:
-                return KeyEventData.KEY_PRESSED;
-            case KEY_RELEASED:
-                return KeyEventData.KEY_RELEASED;
-            case KEY_TYPED:
-                return KeyEventData.KEY_TYPED;
-            default:
-                return -1;
-        }
-    }
-
-    private void loadIconAsDataUri(String iconId, Class<?> clazz) {
-        if (iconDataCache.containsKey(iconId)) return;
-
-        String dataUri = null;
-        String path = "/icons/" + iconId + ".png";
-        try (InputStream is = clazz.getResourceAsStream(path)) {
-            byte[] bytes = readAllBytes(is);
-            dataUri = "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes);
-        } catch (Exception e) {
-            System.err.println("=== icon load failed: " + path + " -> " + e.getMessage());
-        }
-
-        iconDataCache.put(iconId, dataUri);
-    }
-
-    private static byte[] readAllBytes(InputStream is) throws IOException {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream(8192);
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = is.read(buf)) != -1) {
-            baos.write(buf, 0, n);
-        }
-        return baos.toByteArray();
+        // selectedModel  = null;
     }
 
     static class PropertyItem {

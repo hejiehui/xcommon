@@ -42,7 +42,7 @@ public abstract class AbstractCodeGenerator extends Action {
     }
 
     @Override
-    public void performAction(JavaFacade platformFacade) {
+    public void actionPerformed(JavaFacade platformFacade) {
         // ----- 第1步：显示包选择对话框（只选包，不调用 getDirectories）-----
         String selectedPackage = platformFacade.selectPackage(getDefaultPackage());
         if (selectedPackage == null) return;  // 用户取消

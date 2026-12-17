@@ -103,7 +103,7 @@ public abstract class AbstractPanelContentProvider<T extends IPropertySource> im
 
     public AnAction createToolbarAction(Action action, Icon icon, String tooltip) {
         attachExecutor(action);
-        return new AnActionAdapter(tooltip, tooltip, icon, action);
+        return new AnActionAdapter(tooltip, tooltip, icon, action, null);
     }
 
     @Deprecated
@@ -128,14 +128,5 @@ public abstract class AbstractPanelContentProvider<T extends IPropertySource> im
         if(action instanceof Action)
             ((Action)action).setExecutor(editorPanel.getEditorInteraction());
         return e -> action.actionPerformed();
-    }
-
-    private HashMap<String, Icon> iconMap = new HashMap<>();
-    public Icon getIconById(String id) {
-        if(iconMap.containsKey(id)) return iconMap.get(id);
-
-        Icon icon = GefIcons.getIcon(id, this.getClass());
-        iconMap.put(id, icon);
-        return icon;
     }
 }

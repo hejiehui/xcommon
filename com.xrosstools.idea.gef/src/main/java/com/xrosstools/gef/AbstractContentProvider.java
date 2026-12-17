@@ -8,24 +8,21 @@ import com.xrosstools.idea.gef.parts.EditPart;
 import com.xrosstools.idea.gef.util.IPropertySource;
 
 import javax.swing.*;
-import java.net.URI;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.List;
 
 public abstract class AbstractContentProvider<T extends IPropertySource> implements ContentProvider<T> {
     private EditorInteraction<T> editorInteraction;
 
-    private ContextMenuBuilder<T> contextMenuBuilder;
-    private ContextMenuBuilder<T> outlineContextMenuBuilder;
+    private ContextActionBuilder<T> contextActionBuilder;
+    private ContextActionBuilder<T> outlineContextActionBuilder;
 
-    public ContextMenuBuilder<T> createContextMenuBuilder() {
-        return new ContextMenuBuilder<>();
+    public ContextActionBuilder<T> createContextActionBuilder() {
+        return new ContextActionBuilder<>();
     }
 
-    public ContextMenuBuilder<T> createOutlineContextMenuBuilder() {
-        return new ContextMenuBuilder<>();
+    public ContextActionBuilder<T> createOutlineContextActionBuilder() {
+        return new ContextActionBuilder<>();
     }
 
     @Override
@@ -55,26 +52,26 @@ public abstract class AbstractContentProvider<T extends IPropertySource> impleme
     }
 
     @Override
-    public List<Action> getToolbarItems() {
+    public List<Action> getToolbarActions() {
         return Collections.emptyList();
     }
 
-    public List<Action> getContextMenu(EditPart editPart) {
-        if (contextMenuBuilder == null) {
-            contextMenuBuilder = createContextMenuBuilder();
-            editorInteraction.register(contextMenuBuilder);
+    public List<Action> getContextActions(EditPart editPart) {
+        if (contextActionBuilder == null) {
+            contextActionBuilder = createContextActionBuilder();
+            editorInteraction.register(contextActionBuilder);
         }
 
-        return contextMenuBuilder.buildContextMenu(editPart);
+        return contextActionBuilder.buildContextActions(editPart);
     }
 
-    public List<Action> getOutlineContextMenu(AbstractTreeEditPart editPart) {
-        if (outlineContextMenuBuilder == null) {
-            outlineContextMenuBuilder = createOutlineContextMenuBuilder();
-            editorInteraction.register(outlineContextMenuBuilder);
+    public List<Action> getOutlineContextActions(AbstractTreeEditPart editPart) {
+        if (outlineContextActionBuilder == null) {
+            outlineContextActionBuilder = createOutlineContextActionBuilder();
+            editorInteraction.register(outlineContextActionBuilder);
         }
 
-        return outlineContextMenuBuilder.buildContextMenu(editPart);
+        return outlineContextActionBuilder.buildContextActions(editPart);
     }
 
     public <K extends ContentChangeListener<T>> K register(K listener) {
