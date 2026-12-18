@@ -28,6 +28,8 @@ public class ChangeMethodAction extends Action implements ImplementationMessages
     public ChangeMethodAction(IPropertySource source, String propertyName){
         this.source = source;
         this.propertyName = propertyName;
+        methodName = getSelectedMethodName();
+        setText(REFERENCE_METHOD_MSG + methodName);
     }
 
     public Command createCommand() {

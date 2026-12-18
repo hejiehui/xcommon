@@ -10,22 +10,14 @@ public class PropertyChangeCommand extends Command {
     private Object newValue;
 
     public PropertyChangeCommand(IPropertySource source, String propertyName, Object newValue) {
-        this(source, propertyName, source.getPropertyValue(propertyName), newValue);
-    }
-
-    public PropertyChangeCommand(IPropertySource source, String propertyName, Object oldValue, Object newValue) {
         this.source = source;
         this.propertyName = propertyName;
-        this.oldValue = oldValue;
+        this.oldValue = source.getPropertyValue(propertyName);
         this.newValue = newValue;
     }
 
     public PropertyChangeCommand(IPropertySource source, String category, String propertyName, Object newValue) {
-        this(source, propertyName, category, source.getPropertyValue(category, propertyName), newValue);
-    }
-
-    public PropertyChangeCommand(IPropertySource source, String category, String propertyName, Object oldValue, Object newValue) {
-        this(source, propertyName, oldValue, newValue);
+        this(source, propertyName, newValue);
         this.category = category;
     }
 

@@ -138,8 +138,8 @@ public class PropertyTableModel extends AbstractTableModel {
             return;
 
         PropertyChangeCommand command = row.categoryName == DEFAULT ?
-                new PropertyChangeCommand(source, propertyName, oldValue, aValue) :
-                new PropertyChangeCommand(source, row.categoryName, propertyName, oldValue, aValue);
+                new PropertyChangeCommand(source, propertyName, aValue) :
+                new PropertyChangeCommand(source, row.categoryName, propertyName, aValue);
 
         executor.execute(command);
     }
