@@ -514,6 +514,7 @@ public class Figure implements ImageObserver {
         graphics.setXORMode(getForegroundColor() == null ? Color.white : getForegroundColor());
         paintComponent(graphics);
         setLocation(location);
+        graphics.setPaintMode();
     }
 
     public void paintComponent(Graphics graphics) {}
